@@ -1,0 +1,289 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  username     String
+  email        String   @unique
+  password     String
+  refreshToken String?
+  roleId       String
+  role         Role?    @relation(fields: [roleId], references: [id])
+  company      Company? @relation(fields: [companyId], references: [id])
+  companyId    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([companyId, username])
+  @@index([companyId])
+}
+
+model Role {
+  id              String           @id @default(cuid())
+  name            String           @unique // "ADMIN"
+  users           User[]
+  rolePermissions RolePermission[]
+}
+
+model Permission {
+  id              String           @id @default(cuid())
+  name            String           @unique // "Delete User"
+  action          String           @unique // "user:delete" <- USE THIS IN CODE
+  rolePermissions RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+
+  role       Role       @relation(fields: [roleId], references: [id])
+  permission Permission @relation(fields: [permissionId], references: [id])
+
+  @@id([roleId, permissionId])
+}
+
+model Company {
+  id          String @id @default(cuid())
+  name        String
+  description String
+  phone       String
+  email       String @unique
+
+  users   User[]
+  tenants Tenant[]
+
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  landlords  Landlord[]
+  properties Property[]
+  units      Unit[]
+  leases     Lease[]
+  payments   Payment[]
+}
+
+model Tenant {
+  id          String  @id @default(cuid())
+  firstName   String
+  middleName  String
+  lastName    String
+  city        String
+  address     String
+  nationality String
+  phone       String
+  email       String?
+  nationalID  String  @unique
+  dues        Int     @default(0)
+  company     Company @relation(fields: [companyId], references: [id])
+  companyId   String
+
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  payments  Payment[]
+  leases    Lease[]
+
+  @@unique([companyId, nationalID])
+  @@index([companyId])
+}
+
+model Landlord {
+  id          String     @id @default(cuid())
+  firstName   String
+  middleName  String
+  lastName    String
+  city        String
+  address     String
+  phone       String
+  email       String?
+  nationality String
+  nationalID  String
+  profit      Int        @default(0)
+  properties  Property[]
+
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([companyId, nationalID])
+  @@index([companyId])
+}
+
+model Property {
+  id           String       @id @default(cuid())
+  name         String
+  description  String?
+  address      String
+  city         String
+  state        String
+  propertyType PropertyType @default(RESIDENTIAL)
+
+  companyId  String
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  landlord   Landlord @relation(fields: [landLordId], references: [id], onDelete: Cascade)
+  landLordId String
+  units      Unit[]
+
+  amenities String[]
+  yearBuilt Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId])
+  @@index([landLordId])
+}
+
+model Unit {
+  id              String     @id @default(cuid())
+  unitNumber      String
+  rentAmount      Decimal    @db.Decimal(10, 2)
+  deposit         Decimal    @db.Decimal(10, 2)
+  sizeSqFt        Int?
+  bedrooms        Int
+  bathrooms       Int
+  floor           Int?
+  status          UnitStatus @default(VACANT)
+  type            UnitType   @default(APARTMENT)
+  comment         String?
+  isFurnished     Boolean?   @default(false)
+  hasBalcony      Boolean?   @default(false)
+  parkingSpaces   Int?
+  availableFrom   DateTime?
+  leaseTermMonths Int?
+
+  companyId  String
+  company    Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  propertyId String
+  leases     Lease[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([propertyId, unitNumber])
+  @@index([companyId])
+  @@index([propertyId])
+}
+
+model Lease {
+  id String @id @default(cuid())
+
+  startDate DateTime
+  endDate   DateTime
+  status    LeaseStatus @default(PENDING)
+
+  companyId String
+  company   Company   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  unit      Unit      @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  unitId    String
+  tenant    Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId  String
+  payments  Payment[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId])
+  @@index([unitId])
+  @@index([tenantId])
+}
+
+model Payment {
+  id String @id @default(cuid())
+
+  amount   Decimal   @db.Decimal(10, 2)
+  dueDate  DateTime
+  paidDate DateTime?
+
+  billingMonth  DateTime
+  receiptNumber Int
+
+  company         Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  companyId       String
+  lease           Lease         @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  leaseId         String
+  tenant          Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenantId        String
+  paymentMethod   PaymentMethod @relation(fields: [paymentMethodId], references: [id])
+  paymentMethodId String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([companyId])
+  @@index([leaseId])
+  @@index([tenantId])
+}
+
+model PaymentMethod {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  payments Payment[]
+}
+
+enum PropertyType {
+  RESIDENTIAL
+  COMMERCIAL
+  MIX_USE
+}
+
+enum UnitStatus {
+  VACANT // available for rent/sale
+  OCCUPIED // currently leased
+  RESERVED // booked but not yet occupied
+  MAINTENANCE // under repair
+  UNDER_RENOVATION // major upgrades (longer than maintenance)
+  UNAVAILABLE // blocked (legal, dispute, etc.)
+  LISTED // actively marketed but not yet leased
+  OFF_MARKET // intentionally not available
+}
+
+enum UnitType {
+  // Residential
+  APARTMENT
+  STUDIO
+  BED_SITTER // common in many markets
+  ROOM // single room rental
+  HOUSE // standalone house
+  VILLA
+  DUPLEX
+  TOWNHOUSE
+  PENTHOUSE
+
+  // Commercial
+  OFFICE
+  SHOP // retail shop
+  WAREHOUSE
+  SHOWROOM
+  RESTAURANT_SPACE
+  KIOSK
+  CO_WORKING_SPACE
+
+  // Mixed / Flexible
+  LIVE_WORK_UNIT // residential + business use
+}
+
+enum LeaseStatus {
+  ACTIVE
+  TERMINATED
+  PENDING
+  COMPLETED
+}

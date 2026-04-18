@@ -1,0 +1,30 @@
+export enum UnitStatus {
+    VACANT,
+    OCCUPIED,
+    MAINTENANCE,
+    RESERVED,
+    UNDER_RENOVATION,
+    UNAVAILABLE,
+    LISTED,
+    OFF_MARKET,
+}
+
+export enum UnitType {
+    APARTMENT,
+    STUDIO,
+    BED_SITTER,
+    ROOM,
+    HOUSE,
+    VILLA,
+    DUPLEX,
+    TOWNHOUSE,
+    PENTHOUSE,
+    OFFICE,
+    SHOP,
+    WAREHOUSE,
+    SHOWROOM,
+    RESTAURANT_SPACE,
+    KIOSK,
+    CO_WORKING_SPACE,
+    LIVE_WORK_UNIT
+}
