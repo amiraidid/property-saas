@@ -1,26 +1,86 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { CreateLeaseDto } from './dto/create-lease.dto';
 import { UpdateLeaseDto } from './dto/update-lease.dto';
+import type { ILeasesRepository } from './leases.repository';
+import { ILEASES_REPO } from './leases.repository';
+import { User } from '../users/users.entity';
+import { Lease } from './lease.entity';
+import { LeaseStatus } from './leases.enum';
+import { LeaseApproveDto } from './dto/lease-approve.dto';
+import { TerminateLeaseDto } from './dto/terminate-lease.dto';
 
 @Injectable()
 export class LeasesService {
-  create(createLeaseDto: CreateLeaseDto) {
-    return 'This action adds a new lease';
+  constructor(@Inject(ILEASES_REPO) private readonly leasesRepo: ILeasesRepository) { }
+
+  create(dto: CreateLeaseDto, current: User) {
+    const data: Lease = {
+      startDate: dto.startDate,
+      endDate: dto.endDate,
+      companyId: current.companyId,
+      status: LeaseStatus.PENDING,
+      comment: dto.comment,
+      tenantId: dto.tenantId,
+      unitId: dto.unitId,
+    }
+
+    return this.leasesRepo.create(data, current);
   }
 
-  findAll() {
-    return `This action returns all leases`;
+  createBulk(dtos: CreateLeaseDto[], current: User) {
+    const data: Lease[] = dtos.map((dto) => ({
+      startDate: dto.startDate,
+      endDate: dto.endDate,
+      companyId: current.companyId,
+      status: LeaseStatus.PENDING,
+      comment: dto.comment,
+      tenantId: dto.tenantId,
+      unitId: dto.unitId,
+    }));
+
+    return this.leasesRepo.createBulk(data, current);
   }
 
-  findOne(id: number) {
-    return `This action returns a #${id} lease`;
+  findAll(page: string, limit: string, current: User) {
+    return this.leasesRepo.findAll(page, limit, current);
   }
 
-  update(id: number, updateLeaseDto: UpdateLeaseDto) {
-    return `This action updates a #${id} lease`;
+  findOne(id: string, current: User) {
+    return this.leasesRepo.findOne(id, current)
   }
 
-  remove(id: number) {
-    return `This action removes a #${id} lease`;
+  approve(dto: LeaseApproveDto, current: User) {
+    return this.leasesRepo.approveLease(dto, current)
+  }
+
+  disApprove(dto: LeaseApproveDto, current: User) {
+    return this.leasesRepo.disApproveLease(dto, current)
+  }
+
+  terminate(dto: TerminateLeaseDto, current: User) {
+    return this.leasesRepo.terminateLease(dto, current)
+  }
+
+  async update(id: string, dto: UpdateLeaseDto, current: User) {
+    const lease = await this.findOne(id, current);
+    if(!lease || !lease.id) throw new NotFoundException('Lease not found')
+    
+    const data: Lease = {
+      startDate: dto.startDate || lease.startDate,
+      endDate: dto.endDate || lease.endDate,
+      companyId: current.companyId,
+      status: lease.status,
+      comment: dto.comment || lease.comment,
+      tenantId: dto.tenantId || lease.tenantId,
+      unitId: dto.unitId || lease.unitId,
+    }
+
+    return this.leasesRepo.update(lease.id, data, current)
+  }
+
+  async remove(id: string, current: User) {
+    const lease = await this.findOne(id, current);
+    if(!lease || !lease.id) throw new NotFoundException('Lease not found')
+    return this.leasesRepo.remove(lease.id, current)
   }
 }

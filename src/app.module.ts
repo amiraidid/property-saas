@@ -39,6 +39,8 @@ import { LeasesModule } from './modules/leases/leases.module';
     UnitsModule,
     LeasesModule
   ],
-  providers: [],
+  providers: [
+    
+  ],
 })
 export class AppModule {}

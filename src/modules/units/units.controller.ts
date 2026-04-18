@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, Put } from '@nestjs/common';
 import { UnitsService } from './units.service';
 import { CreateUnitDto } from './dto/create-unit.dto';
 import { UpdateUnitDto } from './dto/update-unit.dto';
@@ -47,7 +47,7 @@ export class UnitsController {
     return this.unitsService.findOne(id, current);
   }
 
-  @Patch(':id')
+  @Put(':id')
   @Roles('ADMIN', 'USER')
   @Permissions('UNIT:UPDATE')
   update(

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query, UseGuards, Put } from '@nestjs/common';
 import { LandlordsService } from './landlords.service';
 import { CreateLandlordDto } from './dto/create-landlord.dto';
 import { UpdateLandlordDto } from './dto/update-landlord.dto';
@@ -43,7 +43,7 @@ export class LandlordsController {
     return this.landlordsService.findOne(id, user);
   }
 
-  @Patch(':id')
+  @Put(':id')
   @Roles('ADMIN', 'USER')
   @Permissions('LANDLORD:UPDATE')
   update(@Param('id') id: string, @Body() updateLandlordDto: UpdateLandlordDto, @CurrentUser() user: User) {

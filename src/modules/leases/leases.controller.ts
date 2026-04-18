@@ -1,34 +1,99 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, Put } from '@nestjs/common';
 import { LeasesService } from './leases.service';
 import { CreateLeaseDto } from './dto/create-lease.dto';
 import { UpdateLeaseDto } from './dto/update-lease.dto';
+import { JwtAuthGuard } from '../../common/guards/auth.guard';
+import { RolesGuard } from '../../common/guards/role.guard';
+import { PermissionsGuard } from '../../common/guards/permissions.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
+import { Permissions } from '../../common/decorators/permissions.decorator';
+import { CurrentUser } from '../../common/decorators/current-user.decorator';
+import type { User } from '../users/users.entity';
+import { LeaseApproveDto } from './dto/lease-approve.dto';
+import { TerminateLeaseDto } from './dto/terminate-lease.dto';
 
 @Controller('leases')
+@UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 export class LeasesController {
   constructor(private readonly leasesService: LeasesService) {}
 
   @Post()
-  create(@Body() createLeaseDto: CreateLeaseDto) {
-    return this.leasesService.create(createLeaseDto);
+  @Roles('ADMIN', 'USER')
+  @Permissions('LEASE:CREATE')
+  create(@Body() createLeaseDto: CreateLeaseDto, @CurrentUser() current: User) {
+    return this.leasesService.create(createLeaseDto, current);
+  }
+
+  @Post('bulk')
+  @Roles('ADMIN', 'USER')
+  @Permissions('LEASE:CREATE')
+  createBulk(@Body() createLeaseDto: CreateLeaseDto[], @CurrentUser() current: User) {
+    return this.leasesService.createBulk(createLeaseDto, current);
   }
 
   @Get()
-  findAll() {
-    return this.leasesService.findAll();
+  @Roles('ADMIN', 'USER')
+  @Permissions('LEASE:READ')
+  findAll(
+    @Query('page') page: string, 
+    @Query('limit') limit: string, 
+    @CurrentUser() current: User
+  ) {
+    return this.leasesService.findAll(page, limit, current);
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.leasesService.findOne(+id);
+  @Roles('ADMIN', 'USER')
+  @Permissions('LEASE:READ')
+  findOne(@Param('id') id: string, @CurrentUser() current: User) {
+    return this.leasesService.findOne(id, current);
   }
 
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateLeaseDto: UpdateLeaseDto) {
-    return this.leasesService.update(+id, updateLeaseDto);
+  @Put(':id')
+  @Roles('ADMIN', 'USER')
+  @Permissions('LEASE:UPDATE')
+  update(
+    @Param('id') id: string, 
+    @Body() updateLeaseDto: UpdateLeaseDto, 
+    @CurrentUser() current: User
+  ) {
+    return this.leasesService.update(id, updateLeaseDto, current);
+  }
+
+  @Post('/approve')
+  @Roles('ADMIN')
+  @Permissions('LEASE:UPDATE')
+  approve(
+    @Body() dto: LeaseApproveDto, 
+    @CurrentUser() current: User
+  ) {
+    return this.leasesService.approve(dto, current);
+  }
+
+  @Post('/disapprove')
+  @Roles('ADMIN')
+  @Permissions('LEASE:UPDATE')
+  disapprove(
+    @Body() dto: LeaseApproveDto, 
+    @CurrentUser() current: User
+  ) {
+    return this.leasesService.disApprove(dto, current);
+  }
+
+  @Post('/terminate')
+  @Roles('ADMIN', 'USER')
+  @Permissions('LEASE:UPDATE')
+  terminate(
+    @Body() dto: TerminateLeaseDto, 
+    @CurrentUser() current: User
+  ) {
+    return this.leasesService.terminate(dto, current);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.leasesService.remove(+id);
+  @Roles('ADMIN', 'USER')
+  @Permissions('LEASE:DELETE')
+  remove(@Param('id') id: string, @CurrentUser() current: User) {
+    return this.leasesService.remove(id, current);
   }
 }
