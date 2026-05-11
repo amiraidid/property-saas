@@ -4,11 +4,10 @@ export interface Company {
   description: string;
   phone: string;
   email: string;
-
-  tenants?: string[]
-  users?: string[]
+  address: string;
+  city: string;
+  country: string;
 
   createdAt?: Date;
   updatedAt?: Date;
-
 }

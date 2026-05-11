@@ -24,7 +24,7 @@ export class UpdateTenantDto {
 
     @IsString()
     @IsOptional()
-    nationality: string;
+    country: string;
 
     @IsString()
     @IsOptional()

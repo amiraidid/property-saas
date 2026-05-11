@@ -5,3 +5,16 @@ export enum LeaseStatus {
     EXPIRED="EXPIRED",      // ended naturally (end date reached)
     TERMINATED="TERMINATED",   // ended early (manual cancellation)
 }
+
+export enum LeaseFileType {
+  GENERATED="GENERATED",
+  SIGNED="SIGNED",
+  AMENDMENT="AMENDMENT"
+}
+
+export enum LeaseFileStatus {
+  DRAFT="DRAFT",
+  SENT="SENT",
+  SIGNED="SIGNED",
+  VOIDED="VOIDED"
+}

@@ -1,14 +1,14 @@
-import { IsDate, IsNotEmpty, IsOptional, IsString } from "class-validator";
+import { IsDate, IsDateString, IsNotEmpty, IsOptional, IsString } from "class-validator";
 import { LeaseStatus } from "../leases.enum";
 
 export class CreateLeaseDto {
-    @IsDate()
+    @IsDateString()
     @IsNotEmpty()
-    startDate: Date;
+    startDate: string;
 
-    @IsDate()
+    @IsDateString()
     @IsNotEmpty()
-    endDate: Date;
+    endDate: string;
 
     @IsString()
     @IsNotEmpty()

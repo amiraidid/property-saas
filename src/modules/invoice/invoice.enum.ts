@@ -1,0 +1,15 @@
+export enum InvoiceStatus {
+  DRAFT="DRAFT",
+  PENDING="PENDING",
+  PAID="PAID",
+  PARTIAL="PARTIAL",
+  OVERDUE="OVERDUE",
+  VOID="VOID"
+}
+
+export enum InvoiceType {
+  RENT="RENT",
+  UTILITIES="UTILITIES",
+  REPAIRS="REPAIRS",
+  OTHERS="OTHERS"
+}

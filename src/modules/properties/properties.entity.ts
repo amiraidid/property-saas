@@ -10,7 +10,6 @@ export interface Property {
     propertyType: PropertyType;
     companyId: string;
     landLordId: string;
-    // units: [];
     amenities: string[];
     yearBuilt: number
     createdAt?: Date

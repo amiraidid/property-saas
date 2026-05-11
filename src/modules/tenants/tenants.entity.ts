@@ -5,12 +5,11 @@ export interface Tenants {
     lastName: string;
     city: string;
     address: string;
-    nationality: string;
+    country: string;
     companyId: string;
     phone: string;
     email?: string;
     nationalID: string;
-    dues: number;
     createdAt?: Date;
     updatedAt?: Date;
 }

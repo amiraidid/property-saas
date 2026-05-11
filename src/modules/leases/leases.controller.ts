@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, Put } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, Put, UseInterceptors, UploadedFile } from '@nestjs/common';
 import { LeasesService } from './leases.service';
 import { CreateLeaseDto } from './dto/create-lease.dto';
 import { UpdateLeaseDto } from './dto/update-lease.dto';
@@ -11,6 +11,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { User } from '../users/users.entity';
 import { LeaseApproveDto } from './dto/lease-approve.dto';
 import { TerminateLeaseDto } from './dto/terminate-lease.dto';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 @Controller('leases')
 @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
@@ -62,7 +63,7 @@ export class LeasesController {
 
   @Post('/approve')
   @Roles('ADMIN')
-  @Permissions('LEASE:UPDATE')
+  @Permissions('LEASE:APPROVE')
   approve(
     @Body() dto: LeaseApproveDto, 
     @CurrentUser() current: User
@@ -72,7 +73,7 @@ export class LeasesController {
 
   @Post('/disapprove')
   @Roles('ADMIN')
-  @Permissions('LEASE:UPDATE')
+  @Permissions('LEASE:APPROVE')
   disapprove(
     @Body() dto: LeaseApproveDto, 
     @CurrentUser() current: User
@@ -88,6 +89,30 @@ export class LeasesController {
     @CurrentUser() current: User
   ) {
     return this.leasesService.terminate(dto, current);
+  }
+
+  @Post('/upload-lease/:id')
+  @Roles('ADMIN', 'USER')
+  @Permissions('LEASE:UPDATE')
+  @UseInterceptors(FileInterceptor('file'))
+  uploadSignedLease(
+    @Param('id') id: string,
+    @UploadedFile() file: Express.Multer.File,
+    @CurrentUser() current: User
+  ) {
+    return this.leasesService.uploadDoc(id, file, current);
+  }
+
+
+  @Post('/remove-lease-file/:id')
+  @Roles('ADMIN', 'USER')
+  @Permissions('LEASE:UPDATE')
+  removeLeaseDoc(
+    @Param('id') id: string,
+    @Body() body: { fileId: string },
+    @CurrentUser() current: User
+  ) {
+    return this.leasesService.removeDocument(id, body.fileId, current);
   }
 
   @Delete(':id')

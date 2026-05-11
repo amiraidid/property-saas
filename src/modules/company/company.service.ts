@@ -14,7 +14,10 @@ export class CompanyService {
             name: dto.name,
             email: dto.email,
             phone: dto.phone,
-            description: dto.description
+            description: dto.description,
+            address: dto.address,
+            city: dto.city,
+            country: dto.country
         }
 
         const company = await this.companyRepo.create(data);
@@ -42,7 +45,10 @@ export class CompanyService {
             name: dto.name || company.name,
             description: dto.description || company.description,
             email: dto.email || company.email,
-            phone: dto.phone || company.phone
+            phone: dto.phone || company.phone,
+            address: dto.address || company.address,
+            city: dto.city || company.city,
+            country: dto.country || company.country
         }
 
         const upd = await this.companyRepo.update(company.id!, data);

@@ -24,8 +24,7 @@ export class LandlordsService {
       address: dto.address,
       city: dto.city,
       companyId: user.companyId,
-      profit: 0,
-      nationality: dto.nationality,
+      country: dto.country,
       nationalID: dto.nationalID
     }
 
@@ -43,8 +42,7 @@ export class LandlordsService {
         address: dto.address,
         city: dto.city,
         companyId: user.companyId,
-        profit: 0,
-        nationality: dto.nationality,
+        country: dto.country,
         nationalID: dto.nationalID
       }
     });
@@ -71,10 +69,9 @@ export class LandlordsService {
       phone: dto.phone || landlord.phone,
       address: dto.address || landlord.address,
       city: dto.city || landlord.city,
-      nationality: dto.nationality || landlord.nationality,
+      country: dto.country || landlord.country,
       nationalID: dto.nationalID || landlord.nationalID,
-      companyId: landlord.companyId,
-      profit: landlord.profit
+      companyId: landlord.companyId
     }
 
     return this.landlordRepo.update(id, data, user);

@@ -15,8 +15,8 @@ export class LeasesService {
 
   create(dto: CreateLeaseDto, current: User) {
     const data: Lease = {
-      startDate: dto.startDate,
-      endDate: dto.endDate,
+      startDate: new Date(dto.startDate),
+      endDate: new Date(dto.endDate),
       companyId: current.companyId,
       status: LeaseStatus.PENDING,
       comment: dto.comment,
@@ -29,8 +29,8 @@ export class LeasesService {
 
   createBulk(dtos: CreateLeaseDto[], current: User) {
     const data: Lease[] = dtos.map((dto) => ({
-      startDate: dto.startDate,
-      endDate: dto.endDate,
+      startDate: new Date(dto.startDate),
+      endDate: new Date(dto.endDate),
       companyId: current.companyId,
       status: LeaseStatus.PENDING,
       comment: dto.comment,
@@ -66,8 +66,8 @@ export class LeasesService {
     if(!lease || !lease.id) throw new NotFoundException('Lease not found')
     
     const data: Lease = {
-      startDate: dto.startDate || lease.startDate,
-      endDate: dto.endDate || lease.endDate,
+      startDate: dto.startDate ? new Date(dto.startDate) : lease.startDate,
+      endDate: dto.endDate ? new Date(dto.endDate) : lease.endDate,
       companyId: current.companyId,
       status: lease.status,
       comment: dto.comment || lease.comment,
@@ -83,4 +83,18 @@ export class LeasesService {
     if(!lease || !lease.id) throw new NotFoundException('Lease not found')
     return this.leasesRepo.remove(lease.id, current)
   }
+
+  uploadDoc(id: string, file: Express.Multer.File, current: User) {
+    return this.leasesRepo.uploadSignedLeaseDoc(id, file, current);
+  }
+
+  removeDocument(id: string, fileId: string, current: User) {
+    return this.leasesRepo.removeLeaseDoc(id, fileId, current);
+  }
+
+  // write a function that notifies the company if a lease's endDate is approaching, 
+  // like when it has only 10 days, send a notification to the company, then repeat that note after 5days
+  
+
+
 }

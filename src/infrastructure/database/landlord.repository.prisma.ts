@@ -76,9 +76,7 @@ export class LandlordRepositoryPrisma implements ILandlordRepository {
 
     }
 
-    async findAll(page: string, limit: string, current: User): 
-    Promise<{ data: Landlord[], total: number, page: number, limit: number}> {
-
+    async findAll(page: string, limit: string, current: User): Promise<{ data: Landlord[], total: number, page: number, limit: number}> {
         const p = parseInt(page) || 1;
         const l = parseInt(limit) || 10;
 
@@ -102,7 +100,7 @@ export class LandlordRepositoryPrisma implements ILandlordRepository {
         return {
             data: data.map(d => ({
                 ...d,
-                email: d.email ?? "",
+                email: d.email || ''
             })),
             total,
             page: p,

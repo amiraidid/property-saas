@@ -23,7 +23,7 @@ export class CreateTenantDto {
 
     @IsString()
     @IsNotEmpty()
-    nationality: string;
+    country: string;
 
     @IsString()
     @IsNotEmpty()

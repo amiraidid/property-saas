@@ -7,9 +7,8 @@ export interface Landlord {
     email: string;
     city: string;
     address: string;
-    nationality: string;
+    country: string;
     nationalID: string;
-    profit: number;
     companyId: string;
     createdAt?: Date;
     updatedAt?: Date;

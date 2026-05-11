@@ -25,7 +25,7 @@ export class CreateLandlordDto {
 
     @IsString()
     @IsNotEmpty()
-    nationality: string;
+    country: string;
 
     @IsString()
     @IsNotEmpty()

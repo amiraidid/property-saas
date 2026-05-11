@@ -10,6 +10,8 @@ export interface ILeasesRepository {
     findAll(page: string, limit: string, current: User): Promise<{data: Lease[], total: number, page: number, limit: number}>;
     update(id: string, lease: Lease, current: User): Promise<Lease>;
     terminateLease(data: { id: string, comment: string }, current: User): Promise<Lease>;
+    uploadSignedLeaseDoc(id: string, file: Express.Multer.File, current: User): Promise<{ message: string }>;
+    removeLeaseDoc(id: string, fileId: string, current: User): Promise<{ message: string }>;
     remove(id: string, current: User): Promise<{ message: string }>;
 }
 

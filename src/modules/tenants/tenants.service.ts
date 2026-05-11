@@ -17,11 +17,10 @@ export class TenantsService {
             lastName: dto.lastName,
             city: dto.city,
             address: dto.address,
-            nationality: dto.nationality,
+            country: dto.country,
             companyId: current.companyId,
             phone: dto.phone,
             email: dto.email,
-            dues: 0,
             nationalID: dto.nationalID,
 
         }
@@ -38,11 +37,10 @@ export class TenantsService {
             lastName: dto.lastName,
             city: dto.city,
             address: dto.address,
-            nationality: dto.nationality,
+            country: dto.country,
             companyId: current.companyId,
             phone: dto.phone,
             email: dto.email,
-            dues: 0,
             nationalID: dto.nationalID,
         }));
 
@@ -67,10 +65,9 @@ export class TenantsService {
             city: dto.city || tenant.city,
             address: dto.address || tenant.address,
             companyId: tenant.companyId,
-            nationality: dto.nationality || tenant.nationality,
+            country: dto.country || tenant.country,
             phone: dto.phone || tenant.phone,
             email: dto.email || tenant.email,
-            dues: tenant.dues,
             nationalID: dto.nationalID || tenant.nationalID,
         }
 

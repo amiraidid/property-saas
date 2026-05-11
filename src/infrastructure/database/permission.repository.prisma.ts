@@ -34,9 +34,16 @@ export class PermissionRepositoryPrisma implements IPermissionRepository {
   }
 
   async createBulk(permissions: Permissions[]): Promise<{ message: string; }> {
-    await this.prisma.permission.createMany({
+    if (permissions.length === 0) {
+      throw new NotFoundException('Permission not found')
+    }
+    const data = await this.prisma.permission.createMany({
       data: permissions,
     });
+
+    if (!data) {
+      throw new BadRequestException('Failed to create Permissions');
+    }
 
     return { message: "successfully created permissions" }
   }

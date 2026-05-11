@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Invoice</title>
+
+<style>
+    :root {
+        --primary: #1a1a2e;
+        --accent: #c9a96e;
+        --border: #d4d4d4;
+        --text: #2d2d2d;
+        --text-light: #666;
+        --bg-light: #fafafa;
+    }
+
+    * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+    }
+
+    body {
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 10px;
+        line-height: 1.5;
+        color: var(--text);
+        background: #e8e8e8;
+    }
+
+    .page {
+        width: 210mm;
+        min-height: 297mm;
+        margin: 10px auto;
+        background: #fff;
+        padding: 40px 50px 30px 50px;
+        box-shadow: 0 2px 20px rgba(0, 0, 0, 0.08);
+        position: relative;
+    }
+
+    /* Top accent stripe */
+    .page::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: var(--primary);
+    }
+
+    /* HEADER */
+    .header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 28px;
+        padding-bottom: 20px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .company {
+        max-width: 60%;
+    }
+
+    .company-logo {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 8px;
+    }
+
+    .logo-mark {
+        width: 42px;
+        height: 42px;
+        background: var(--primary);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 19px;
+        font-weight: 700;
+        font-family: Georgia, 'Times New Roman', Times, serif;
+        letter-spacing: 1px;
+    }
+
+    .company-name {
+        font-size: 17px;
+        font-weight: 700;
+        color: var(--primary);
+        font-family: Georgia, 'Times New Roman', Times, serif;
+        letter-spacing: 0.5px;
+        margin-bottom: 5px;
+    }
+
+    .company-details {
+        font-size: 9px;
+        color: var(--text-light);
+        line-height: 1.7;
+    }
+
+    .invoice-title {
+        text-align: right;
+    }
+
+    .invoice-label {
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 3px;
+        color: var(--text-light);
+        margin-bottom: 2px;
+    }
+
+    .invoice-title h1 {
+        font-size: 28px;
+        font-weight: 700;
+        margin-bottom: 8px;
+        letter-spacing: 2px;
+        color: var(--primary);
+        font-family: Georgia, 'Times New Roman', Times, serif;
+    }
+
+    .invoice-meta {
+        font-size: 9px;
+        color: var(--text-light);
+        line-height: 1.8;
+    }
+
+    .invoice-meta strong {
+        color: var(--text);
+        display: inline-block;
+        min-width: 45px;
+    }
+
+    .status-badge {
+        display: inline-block;
+        margin-top: 10px;
+        padding: 4px 14px;
+        border-radius: 12px;
+        font-size: 9px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+    }
+
+    .paid { background: #d4edda; color: #155724; }
+    .pending { background: #fff3cd; color: #856404; }
+    .overdue { background: #f8d7da; color: #721c24; }
+    .draft { background: #e2e3e5; color: #383d41; }
+    .cancelled { background: #f8d7da; color: #721c24; }
+    .partial { background: #cce5ff; color: #004085; }
+
+    /* BILLING SECTION */
+    .billing {
+        display: flex;
+        justify-content: space-between;
+        gap: 20px;
+        margin-bottom: 22px;
+    }
+
+    .bill-box {
+        flex: 1;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        padding: 14px 16px;
+        background: var(--bg-light);
+    }
+
+    .bill-box h3 {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+        color: var(--text-light);
+        margin-bottom: 10px;
+        font-weight: 600;
+    }
+
+    .bill-box p {
+        font-size: 9.5px;
+        line-height: 1.7;
+        margin: 2px 0;
+    }
+
+    .bill-box .bill-name {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--primary);
+        margin-bottom: 4px;
+        font-family: Georgia, 'Times New Roman', Times, serif;
+    }
+
+    /* TABLE */
+    .table-wrapper {
+        margin-bottom: 20px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    thead th {
+        background: var(--primary);
+        color: #ffffff;
+        padding: 10px 14px;
+        text-align: left;
+        font-size: 9px;
+        text-transform: uppercase;
+        letter-spacing: 1.5px;
+        font-weight: 600;
+        border: none;
+    }
+
+    thead th:first-child {
+        border-radius: 4px 0 0 0;
+    }
+
+    thead th:last-child {
+        border-radius: 0 4px 0 0;
+        text-align: right;
+    }
+
+    tbody td {
+        padding: 10px 14px;
+        border-bottom: 1px solid #e9ecef;
+        font-size: 9.5px;
+        vertical-align: top;
+    }
+
+    tbody tr:nth-child(even) {
+        background: var(--bg-light);
+    }
+
+    tbody tr:last-child td {
+        border-bottom: 1px solid var(--border);
+    }
+
+    .col-amount {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .col-type {
+        text-align: center;
+        white-space: nowrap;
+        font-size: 8.5px;
+    }
+
+    .type-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 8px;
+        font-size: 8px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        background: #e9ecef;
+        color: #495057;
+    }
+
+    .item-description {
+        color: var(--text-light);
+        font-size: 8.5px;
+        margin-top: 3px;
+    }
+
+    /* TOTALS */
+    .totals-section {
+        width: 42%;
+        margin-left: auto;
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        overflow: hidden;
+    }
+
+    .total-row {
+        display: flex;
+        justify-content: space-between;
+        padding: 9px 16px;
+        font-size: 9.5px;
+        border-bottom: 1px solid #e9ecef;
+        background: #fff;
+    }
+
+    .total-row:last-child {
+        border-bottom: none;
+    }
+
+    .total-row.subtotal {
+        color: var(--text-light);
+    }
+
+    .total-row.tax {
+        color: var(--text-light);
+    }
+
+    .total-row.grand-total {
+        font-weight: 700;
+        font-size: 11px;
+        background: #f0f0f0;
+        color: var(--primary);
+    }
+
+    .total-row .label {
+        color: var(--text-light);
+    }
+
+    .total-row.grand-total .label {
+        color: var(--primary);
+    }
+
+    /* NOTES */
+    .notes {
+        margin-top: 14px;
+        font-size: 8.5px;
+        color: var(--text-light);
+        line-height: 1.6;
+    }
+
+    .notes strong {
+        color: var(--text);
+    }
+
+    /* FOOTER */
+    .footer {
+        margin-top: 30px;
+        padding-top: 14px;
+        border-top: 1px solid var(--border);
+        font-size: 8px;
+        color: var(--text-light);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .footer-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .footer-dot {
+        width: 5px;
+        height: 5px;
+        background: var(--accent);
+        border-radius: 50%;
+        display: inline-block;
+    }
+
+    .payment-terms {
+        margin-top: 8px;
+        font-size: 8.5px;
+        color: var(--text-light);
+        font-style: italic;
+    }
+
+    /* No items state */
+    .no-items {
+        text-align: center;
+        padding: 30px;
+        color: var(--text-light);
+        font-style: italic;
+    }
+
+    @media print {
+        body { background: white; }
+        .page { 
+            box-shadow: none; 
+            margin: 0; 
+            width: 100%; 
+            min-height: auto; 
+        }
+        .page::before {
+            background: #000;
+        }
+        @page { margin: 0; size: A4; }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="page">
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="company">
+            <div class="company-logo">
+                <div class="logo-mark"><%= (companyName || 'C').charAt(0).toUpperCase() %></div>
+                <div class="company-name"><%= companyName %></div>
+            </div>
+            <div class="company-details">
+                <% if (companyAddress) { %><%= companyAddress %><br><% } %>
+                <% if (companyCity || companyCountry) { %>
+                    <%= [companyCity, companyCountry].filter(Boolean).join(', ') %><br>
+                <% } %>
+                <%= companyEmail %> &nbsp;|&nbsp; <%= companyPhone %>
+            </div>
+        </div>
+
+        <div class="invoice-title">
+            <div class="invoice-label">Tax Invoice</div>
+            <h1>INVOICE</h1>
+            <div class="invoice-meta">
+                <div><strong>Invoice No:</strong> <%= invoiceNumber %></div>
+                <div><strong>Issue Date:</strong> <%= new Date(issueDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %></div>
+                <div><strong>Due Date:</strong> <%= new Date(dueDate).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %></div>
+            </div>
+            <div>
+                <span class="status-badge <%= (status || '').toLowerCase() %>"><%= status %></span>
+            </div>
+        </div>
+    </div>
+
+    <!-- BILLING -->
+    <div class="billing">
+        <div class="bill-box">
+            <h3>Bill To</h3>
+            <% if (tenantName) { %>
+                <div class="bill-name"><%= tenantName %></div>
+            <% } else { %>
+                <div class="bill-name" style="color: var(--text-light); font-style: italic;">No tenant assigned</div>
+            <% } %>
+            <% if (tenantEmail) { %><p><%= tenantEmail %></p><% } %>
+            <% if (tenantPhone) { %><p><%= tenantPhone %></p><% } %>
+        </div>
+
+        <div class="bill-box">
+            <h3>Property / Reference</h3>
+            <p><strong>Unit:</strong> <%= unitNumber || 'N/A' %></p>
+            <p><strong>Lease ID:</strong> <%= leaseId || 'N/A' %></p>
+        </div>
+    </div>
+
+    <!-- ITEMS TABLE -->
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 10%;">Type</th>
+                    <th style="width: 70%;">Description</th>
+                    <th style="width: 20%;" class="col-amount">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% if (items && items.length > 0) { %>
+                    <% items.forEach(function(item) { %>
+                        <tr>
+                            <td class="col-type">
+                                <span class="type-badge"><%= item.type %></span>
+                            </td>
+                            <td>
+                                <%= item.description || item.type %>
+                                <% if (!item.description) { %>
+                                    <div class="item-description">—</div>
+                                <% } %>
+                            </td>
+                            <td class="col-amount">$<%= item.totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2 }) %></td>
+                        </tr>
+                    <% }); %>
+                <% } else { %>
+                    <tr>
+                        <td colspan="3" class="no-items">No line items found for this invoice.</td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- TOTALS -->
+    <div class="totals-section">
+        <% 
+        var grandTotal = 0;
+        if (items && items.length > 0) {
+            grandTotal = items.reduce(function(sum, item) { return sum + (item.totalAmount || 0); }, 0);
+        }
+        %>
+        <div class="total-row grand-total">
+            <span class="label">Total Due</span>
+            <span>$<%= grandTotal.toLocaleString('en-US', { minimumFractionDigits: 2 }) %></span>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+        <div class="footer-left">
+            <span class="footer-dot"></span>
+            <span>This invoice is issued by <%= companyName %></span>
+        </div>
+        <span>Generated on <%= new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }) %></span>
+    </div>
+
+</div>
+
+</body>
+</html>
