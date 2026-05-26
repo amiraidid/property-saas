@@ -1,15 +1,16 @@
-import { ForbiddenException, Injectable } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { PrismaService } from "../../prisma/prisma.service";
 import { IPropertyRepository } from "../../modules/properties/properties.repository";
 import { Property } from "../../modules/properties/properties.entity";
 import { User } from "../../modules/users/users.entity";
+import { ForbiddenError } from "../../common/errors/ForbiddenError";
 
 @Injectable()
 export class PropertyRepositoryPrisma implements IPropertyRepository {
     constructor (private readonly prisma: PrismaService) {}
     async create(property: Property, current: User): Promise<Property> {
         if (!current.companyId) {
-            throw new ForbiddenException('Sorry, you don\'t have permission to access this resource')
+            throw new ForbiddenError('Sorry, you don\'t have permission to access this resource')
         }
 
         const p = await this.prisma.property.create({
@@ -25,7 +26,7 @@ export class PropertyRepositoryPrisma implements IPropertyRepository {
 
     async createBulk(properties: Property[], current: User): Promise<{ message: string; }> {
         if (!current.companyId) {
-            throw new ForbiddenException('Sorry, you don\'t have permission to access this resource')
+            throw new ForbiddenError('Sorry, you don\'t have permission to access this resource')
         }
 
         await this.prisma.property.createMany({
@@ -37,7 +38,7 @@ export class PropertyRepositoryPrisma implements IPropertyRepository {
 
     async findOne(id: string, current: User): Promise<Property> {
         if (!current.companyId) {
-            throw new ForbiddenException('Sorry, you don\'t have permission to access this resource')
+            throw new ForbiddenError('Sorry, you don\'t have permission to access this resource')
         }
 
         const property = await this.prisma.property.findUnique({
@@ -45,7 +46,7 @@ export class PropertyRepositoryPrisma implements IPropertyRepository {
         });
 
         if (property?.companyId !== current.companyId) {
-            throw new ForbiddenException('Sorry, you don\'t have permission to access this resource')
+            throw new ForbiddenError('Sorry, you don\'t have permission to access this resource')
         }
 
         return property as Property;
@@ -53,7 +54,7 @@ export class PropertyRepositoryPrisma implements IPropertyRepository {
 
     async findAll(page: string, limit: string, current: User): Promise<{ data: Property[]; total: number; page: number; limit: number; }> {
         if (!current.companyId) {
-            throw new ForbiddenException('Sorry, you don\'t have permission to access this resource')
+            throw new ForbiddenError('Sorry, you don\'t have permission to access this resource')
         }
 
         const p = parseInt(page) || 1;
@@ -85,7 +86,7 @@ export class PropertyRepositoryPrisma implements IPropertyRepository {
     async update(id: string, property: Property, current: User): Promise<Property> {
         const p = await this.prisma.property.findUnique({ where: {id} });
         if (p?.companyId !== current.companyId) {
-            throw new ForbiddenException('Forbidden Resource')
+            throw new ForbiddenError('Forbidden Resource')
         }
 
         const updatedProperty = await this.prisma.property.update({
@@ -99,7 +100,7 @@ export class PropertyRepositoryPrisma implements IPropertyRepository {
     async remove(id: string, current: User): Promise<{ message: string; }> {
         const p = await this.prisma.property.findUnique({ where: {id} });
         if (p?.companyId !== current.companyId) {
-            throw new ForbiddenException('Forbidden Resource')
+            throw new ForbiddenError('Forbidden Resource')
         }
 
         await this.prisma.property.delete({

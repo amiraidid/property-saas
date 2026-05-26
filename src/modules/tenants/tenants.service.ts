@@ -1,10 +1,12 @@
-import { BadRequestException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { Inject, Injectable } from "@nestjs/common";
 import type { ITenantRepository } from "./tenants.repository";
 import { ITENANTS_REPO } from "./tenants.repository";
 import { CreateTenantDto } from "./dtos/create-tenant.dto";
 import { UpdateTenantDto } from "./dtos/update-tenant.dto";
 import { Tenants } from "./tenants.entity";
 import { User } from "../users/users.entity";
+import { BadRequestError } from "../../common/errors/BadRequestError";
+import { NotFoundError } from "../../common/errors/NotFoundError";
 
 @Injectable() 
 export class TenantsService {
@@ -26,7 +28,7 @@ export class TenantsService {
         }
 
         const tenant = await this.tenantRepo.create(data, current);
-        if(!tenant) throw new BadRequestException('failed to create tenant')
+        if(!tenant) throw new BadRequestError('failed to create tenant')
         return tenant
     }
 
@@ -45,7 +47,7 @@ export class TenantsService {
         }));
 
         const tenants = await this.tenantRepo.createBulk(data, current);
-        if (!tenants) throw new BadRequestException('failed to create tenants');
+        if (!tenants) throw new BadRequestError('failed to create tenants');
         return tenants;
     }
 
@@ -71,15 +73,15 @@ export class TenantsService {
             nationalID: dto.nationalID || tenant.nationalID,
         }
 
-        if(!tenant.id) throw new NotFoundException('tenant id not found')
+        if(!tenant.id) throw new NotFoundError('tenant id not found')
         const updated = await this.tenantRepo.update(tenant.id, data, current);
-        if(!updated) throw new BadRequestException('Failed to update');
+        if(!updated) throw new BadRequestError('Failed to update');
         return updated;
     }
 
     async remove(id: string, current: User) {
         const tenant = await this.findTenant(id, current);
-        if(!tenant.id) throw new NotFoundException('tenant id not found')
+        if(!tenant.id) throw new NotFoundError('tenant id not found')
         return this.tenantRepo.remove(tenant.id, current);
     }
 }

@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { CreatePaymantDto } from './dto/create-paymant.dto';
 import { UpdatePaymantDto } from './dto/update-paymant.dto';
 import { IPAYMENTS_REPO } from './payments.repository';
@@ -6,6 +6,8 @@ import type { IPaymentsRepository } from './payments.repository';
 import { User } from '../users/users.entity';
 import { Payment } from './payments.entity';
 import { InvoiceService } from '../invoice/invoice.service';
+import { NotFoundError } from '../../common/errors/NotFoundError';
+import { BadRequestError } from '../../common/errors/BadRequestError';
 
 @Injectable()
 export class PaymantsService {
@@ -17,16 +19,20 @@ export class PaymantsService {
 
   async create(dto: CreatePaymantDto, current: User) {
     const invoice = await this.invoiceService.findOne(dto.invoiceId, current);
-    if (!invoice || !invoice.id) throw new Error('Invoice not found');
-    if (!invoice.tenantId || !invoice.leaseId) throw new Error('Invoice doesn\'t have Tenant or Lease ids');
+    if (!invoice || !invoice.id) throw new NotFoundError('Invoice not found');
+    if (!invoice.tenantId || !invoice.leaseId) throw new NotFoundError('Invoice doesn\'t have Tenant or Lease ids');
 
     const receipt = `reciept-#${Math.floor(Math.random() * 999)}`;
+
+    if (dto.amount <= 0) {
+      throw new BadRequestError('the amount is not sufficient')
+    }
 
     const data: Payment = {
       amount: dto.amount,
       dueDate: invoice.dueDate,
       leaseId: invoice.leaseId,
-      paidMonth: new Date(dto.paidMonth),
+      // paidMonth: new Date(dto.paidMonth),
       paymentMethodId: dto.paymentMethodId,
       receiptNumber: receipt,
       status: dto.status,
@@ -42,14 +48,14 @@ export class PaymantsService {
     const data: Payment[] = [];
     for (const dto of dtos) {
       const invoice = await this.invoiceService.findOne(dto.invoiceId, current);
-      if (!invoice || !invoice.id) throw new Error('Invoice not found');
-      if (!invoice.tenantId || !invoice.leaseId) throw new Error('Invoice doesn\'t have Tenant or Lease ids');
+      if (!invoice || !invoice.id) throw new NotFoundError('Invoice not found');
+      if (!invoice.tenantId || !invoice.leaseId) throw new NotFoundError('Invoice doesn\'t have Tenant or Lease ids');
 
       data.push({
         amount: dto.amount,
         dueDate: invoice.dueDate,
         leaseId: invoice.leaseId,
-        paidMonth: new Date(dto.paidMonth),
+        // paidMonth: new Date(dto.paidMonth),
         paymentMethodId: dto.paymentMethodId,
         status: dto.status,
         receiptNumber: `reciept-#${Math.floor(Math.random() * 999)}`,
@@ -71,12 +77,12 @@ export class PaymantsService {
 
   async update(id: string, dto: UpdatePaymantDto, current: User) {
     const payment = await this.findOne(id, current);
-    if (!payment || !payment.id) throw new NotFoundException('payment not found');
+    if (!payment || !payment.id) throw new NotFoundError('payment not found');
 
     const data: Payment = {
       amount: dto.amount || payment.amount,
       dueDate: dto.dueDate || payment.dueDate,
-      paidMonth: payment.paidMonth || new Date(dto.paidMonth),
+      // paidMonth: payment.paidMonth || new Date(dto.paidMonth),
       leaseId: dto.leaseId || payment.leaseId,
       paymentMethodId: dto.paymentMethodId || payment.paymentMethodId,
       receiptNumber: payment.receiptNumber,
@@ -91,7 +97,7 @@ export class PaymantsService {
 
   async remove(id: string, current: User) {
     const payment = await this.findOne(id, current);
-    if (!payment || !payment.id) throw new NotFoundException('payment not found');
+    if (!payment || !payment.id) throw new NotFoundError('payment not found');
 
     return this.paymentRepo.remove(payment.id, current)
   }

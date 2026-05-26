@@ -10,6 +10,8 @@ import { RefreshStrategy } from '../../common/strategies/refresh.strategy';
 import { PassportModule } from '@nestjs/passport';
 import { JwtStrategy } from '../../common/strategies/jwt.strategy';
 import { LocalStrategy } from '../../common/strategies/local.strategy';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 @Module({
   imports: [PrismaModule, PassportModule],
@@ -24,7 +26,12 @@ import { LocalStrategy } from '../../common/strategies/local.strategy';
       provide: IUSER_REPOSITORY,
       useClass: UsersRepositoryPrisma,
     },
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard
+    },
+
   ],
   exports: [UsersService, AuthService],
 })
-export class UsersModule {}
+export class UsersModule { }

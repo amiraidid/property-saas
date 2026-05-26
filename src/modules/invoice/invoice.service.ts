@@ -5,6 +5,7 @@ import type { INvoiceRepository } from './invoice.repository';
 import { INVOICE_REPO } from './invoice.repository';
 import { User } from '../users/users.entity';
 import { Invoice } from './invoice.entity';
+import { NotFoundError } from '../../common/errors/NotFoundError';
 
 @Injectable()
 export class InvoiceService {
@@ -62,7 +63,7 @@ export class InvoiceService {
   async update(id: string, dto: UpdateInvoiceDto, current: User) {
     const invoice = await this.findOne(id, current);
     if (!invoice || !invoice.id) {
-      throw new NotFoundException('invoice not found')
+      throw new NotFoundError('invoice not found')
     }
 
     const data: Invoice = {
@@ -88,7 +89,7 @@ export class InvoiceService {
   async remove(id: string, current: User) {
     const invoice = await this.findOne(id, current);
     if (!invoice || !invoice.id) {
-      throw new NotFoundException('invoice not found')
+      throw new NotFoundError('invoice not found')
     }
 
     return this.invoiceRepo.remove(invoice.id, current)

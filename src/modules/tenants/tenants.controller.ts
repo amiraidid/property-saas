@@ -9,8 +9,10 @@ import { Permissions } from "../../common/decorators/permissions.decorator";
 import { UpdateTenantDto } from "./dtos/update-tenant.dto";
 import { CurrentUser } from "../../common/decorators/current-user.decorator";
 import type { User } from "../users/users.entity";
+import { SkipThrottle } from "@nestjs/throttler";
 
 @Controller('tenants')
+@SkipThrottle()
 @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 export class TenantsController {
     constructor(private readonly tenantService: TenantsService) { }

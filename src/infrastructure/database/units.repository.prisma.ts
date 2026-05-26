@@ -1,9 +1,10 @@
-import { ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { IUnitsRepository } from "../../modules/units/units.repository";
 import { PrismaService } from "../../prisma/prisma.service";
 import { Unit } from "../../modules/units/units.entity";
 import { User } from "../../modules/users/users.entity";
-import { UnitStatus } from "../../modules/units/units.enum";
+import { NotFoundError } from "../../common/errors/NotFoundError";
+import { ForbiddenError } from "../../common/errors/ForbiddenError";
 
 @Injectable()
 export class UnitsRepositoryPrisma implements IUnitsRepository {
@@ -14,9 +15,9 @@ export class UnitsRepositoryPrisma implements IUnitsRepository {
             where: { id: unit.propertyId }
         });
         
-        if (!property) throw new NotFoundException("Property with this Id is not found")
+        if (!property) throw new NotFoundError("Property with this Id is not found")
         if (property.companyId !== current.companyId) {
-            throw new ForbiddenException("Forbidden Resource")
+            throw new ForbiddenError("Forbidden Resource")
         }
 
         const u = await this.prisma.unit.create({
@@ -36,7 +37,7 @@ export class UnitsRepositoryPrisma implements IUnitsRepository {
 
     async createBulk(units: Unit[], current: User): Promise<{ message: string; }> {
         if (!current.companyId) {
-            throw new ForbiddenException('Forbidden Resource')
+            throw new ForbiddenError('Forbidden Resource')
         }
 
         await this.prisma.unit.createMany({
@@ -57,7 +58,7 @@ export class UnitsRepositoryPrisma implements IUnitsRepository {
             where: { id }
         });
         if (unit?.companyId !== current.companyId) {
-            throw new ForbiddenException('Forbidden Resource')
+            throw new ForbiddenError('Forbidden Resource')
         }
 
         return unit as unknown as Unit;
@@ -91,9 +92,9 @@ export class UnitsRepositoryPrisma implements IUnitsRepository {
 
     async update(id: string, unit: Unit, current: User): Promise<Unit> {
         const u = await this.prisma.unit.findUnique({ where: { id } });
-        if(!u) throw new NotFoundException("unit not found");
+        if(!u) throw new NotFoundError("unit not found");
         if (u.companyId !== current.companyId) {
-            throw new ForbiddenException("Forbidden Resource")
+            throw new ForbiddenError("Forbidden Resource")
         }
 
         const updatedUnit = await this.prisma.unit.update({
@@ -110,9 +111,9 @@ export class UnitsRepositoryPrisma implements IUnitsRepository {
 
     async remove(id: string, current: User): Promise<{ message: string; }> {
         const unit = await this.prisma.unit.findUnique({ where: { id } });
-        if(!unit) throw new NotFoundException("unit not found");
+        if(!unit) throw new NotFoundError("unit not found");
         if (unit.companyId !== current.companyId) {
-            throw new ForbiddenException("Forbidden Resource")
+            throw new ForbiddenError("Forbidden Resource")
         }
 
         await this.prisma.unit.delete({ where: { id: unit.id } });

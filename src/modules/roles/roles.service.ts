@@ -4,6 +4,7 @@ import { CreateRoleDto } from './dtos/create-role.dto';
 import { UpdateRoleDto } from './dtos/update-role.dto';
 import { Roles } from './roles.types';
 import { AssignUserToRoleDto } from './dtos/assign-user.dto';
+import { BadRequestError } from '../../common/errors/BadRequestError';
 
 @Injectable()
 export class RolesService {
@@ -41,7 +42,7 @@ export class RolesService {
 
     const updated = await this.repo.update(role.id!, data);
     if (!updated) {
-      throw new BadRequestException('failed to update');
+      throw new BadRequestError('failed to update');
     }
 
     return updated;

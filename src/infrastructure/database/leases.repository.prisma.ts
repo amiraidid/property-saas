@@ -9,6 +9,9 @@ import { CloudinaryService } from "../services/cloudinary/cloudinary.service";
 import { PdfService } from "../services/pdf/pdf.service";
 import { PdfData } from "../../modules/leases/leases.interface";
 import { EventEmitter2 } from "@nestjs/event-emitter";
+import { BadRequestError } from "../../common/errors/BadRequestError";
+import { ForbiddenError } from "../../common/errors/ForbiddenError";
+import { NotFoundError } from "../../common/errors/NotFoundError";
 
 @Injectable()
 export class LeasesRepositoryPrisma implements ILeasesRepository {
@@ -28,12 +31,12 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
 
             const unit = await tx.unit.findUnique({ where: { id: lease.unitId }, include: { company: true } });
 
-            if (!tenant || !tenant.id) throw new NotFoundException('Tenant not found')
-            if (!unit || !unit.id) throw new NotFoundException('unit not found')
+            if (!tenant || !tenant.id) throw new NotFoundError('Tenant not found')
+            if (!unit || !unit.id) throw new NotFoundError('unit not found')
 
             //2. check if the tenant, unit are in the same company with current user
             if (current.companyId !== (tenant.companyId || unit.companyId)) {
-                throw new ForbiddenException('Forbidden Resource')
+                throw new ForbiddenError('Forbidden Resource')
             }
 
             //3. check if the tenant has any active lease, and if the unit status is vacant
@@ -41,11 +44,11 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
                 return lease.status !== LeaseStatus.ACTIVE.toString();
             });
             if (!activeLease) {
-                throw new BadRequestException('Sorry, you already have an active lease')
+                throw new BadRequestError('Sorry, you already have an active lease')
             }
 
             if (unit.status !== (UnitStatus.VACANT || UnitStatus.LISTED) as unknown) {
-                throw new BadRequestException('Unit is not available');
+                throw new BadRequestError('Unit is not available');
             }
 
             //4. now create the lease.
@@ -101,13 +104,13 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
 
         const pdf = await this.pdfService.generatePdf(pdfData, 'lease-doc.ejs');
         if (!pdf) {
-            throw new BadRequestException('failed to generate lease document pdf')
+            throw new BadRequestError('failed to generate lease document pdf')
         }
 
         const fileName = `Lease_doc-${Date.now().toString()}`
         const upload = await this.cloudinary.uploadBuffer(pdf, fileName);
         if (!upload) {
-            throw new BadRequestException('failed to upload Lease Document');
+            throw new BadRequestError('failed to upload Lease Document');
         }
 
         await this.prisma.leaseFile.create({
@@ -126,7 +129,7 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
         });
 
         if (!companyAdmins) {
-            throw new NotFoundException('Not found any admins for the company')
+            throw new NotFoundError('Not found any admins for the company')
         }
 
         for(const admin of companyAdmins) {
@@ -157,14 +160,14 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
         const approvedLease = await this.prisma.$transaction(async (tx) => {
 
             const lease = await tx.lease.findUnique({ where: { id: data.id }, include: { unit: true } });
-            if (!lease || !lease.id) throw new NotFoundException('Lease not found')
+            if (!lease || !lease.id) throw new NotFoundError('Lease not found')
             if (current.companyId !== lease.companyId) {
-                throw new ForbiddenException('Forbidden Resource')
+                throw new ForbiddenError('Forbidden Resource')
             }
 
             const adminUser = await tx.user.findUnique({ where: { id: current.id }, include: { role: true } })
             if (adminUser?.role && adminUser?.role.name !== 'ADMIN') {
-                throw new ForbiddenException('You don\'t have the permissions to perform this action');
+                throw new ForbiddenError('You don\'t have the permissions to perform this action');
             }
 
             await tx.unit.update({
@@ -189,7 +192,7 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
         })
 
         if (!companyAdmins) {
-            throw new NotFoundException('Not found any admins for the company')
+            throw new NotFoundError('Not found any admins for the company')
         }
 
         for(const admin of companyAdmins) {
@@ -210,14 +213,14 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
         const disApprovedLease = await this.prisma.$transaction(async (tx) => {
 
             const lease = await tx.lease.findUnique({ where: { id: data.id }, include: { unit: true } });
-            if (!lease || !lease.id) throw new NotFoundException('Lease not found')
+            if (!lease || !lease.id) throw new NotFoundError('Lease not found')
             if (current.companyId !== lease.companyId) {
-                throw new ForbiddenException('Forbidden Resource')
+                throw new ForbiddenError('Forbidden Resource')
             }
 
             const adminUser = await tx.user.findUnique({ where: { id: current.id }, include: { role: true } })
             if (adminUser?.role && adminUser?.role.name !== 'ADMIN') {
-                throw new ForbiddenException('You don\'t have the permissions to perform this action');
+                throw new ForbiddenError('You don\'t have the permissions to perform this action');
             }
 
 
@@ -246,7 +249,7 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
             const lease = await tx.lease.findUnique({
                 where: { id: data.id, companyId: current.companyId }
             });
-            if (!lease || !lease.id) throw new NotFoundException('lease not found');
+            if (!lease || !lease.id) throw new NotFoundError('lease not found');
 
 
             await tx.unit.update({
@@ -305,9 +308,9 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
     async update(id: string, lease: Lease, current: User): Promise<Lease> {
         const updatedLease = await this.prisma.$transaction(async (tx) => {
             const ls = await tx.lease.findUnique({ where: { id } });
-            if (!ls || !ls.id) throw new NotFoundException('lease not found');
+            if (!ls || !ls.id) throw new NotFoundError('lease not found');
             if (current.companyId !== ls.companyId) {
-                throw new ForbiddenException('Forbidden Resource')
+                throw new ForbiddenError('Forbidden Resource')
             }
 
             await tx.lease.update({
@@ -341,10 +344,10 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
     async remove(id: string, current: User): Promise<{ message: string; }> {
         await this.prisma.$transaction(async (tx) => {
             const lease = await tx.lease.findUnique({ where: { id },include: { leaseFiles: true } });
-            if (!lease || !lease.id) throw new NotFoundException('lease not found');
+            if (!lease || !lease.id) throw new NotFoundError('lease not found');
 
             if (current.companyId !== lease.companyId) {
-                throw new ForbiddenException('Forbidden Resource')
+                throw new ForbiddenError('Forbidden Resource')
             }
 
             await tx.unit.update({
@@ -368,18 +371,18 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
     }
 
     async uploadSignedLeaseDoc(id: string, file: Express.Multer.File, current: User): Promise<{ message: string; }> {
-        if (!id || !file) throw new NotFoundException('id or file fields are required');
+        if (!id || !file) throw new NotFoundError('id or file fields are required');
         const lease = await this.prisma.lease.findUnique({
             where: { id }
         });
 
         if (lease?.companyId !== current.companyId) {
-            throw new ForbiddenException("Forbidden Resource")
+            throw new ForbiddenError("Forbidden Resource")
         }
 
         const fileString = await this.cloudinary.uploadFile(file);
         if (!fileString) {
-            throw new BadRequestException("failed to upload");
+            throw new BadRequestError("failed to upload");
         }
 
         await this.prisma.leaseFile.create({
@@ -397,7 +400,7 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
     }
 
     async removeLeaseDoc(id: string, fileId: string, current: User): Promise<{ message: string; }> {
-        if (!id) throw new NotFoundException('id field is required');
+        if (!id) throw new NotFoundError('id field is required');
 
         const leasef = await this.prisma.leaseFile.findUnique({
             where: { id: fileId },
@@ -405,12 +408,12 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
         })
 
         if (leasef?.lease.companyId !== current.companyId) {
-            throw new ForbiddenException("Forbidden Resource")
+            throw new ForbiddenError("Forbidden Resource")
         }
 
         const deleted = await this.cloudinary.deleteFile(leasef.filePublicId);
         if (!deleted) {
-            throw new BadRequestException('Failed to deleted this Document')
+            throw new BadRequestError('Failed to deleted this Document')
         }
 
         await this.prisma.leaseFile.delete({ where: { id: leasef.id } });

@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { CreateLeaseDto } from './dto/create-lease.dto';
 import { UpdateLeaseDto } from './dto/update-lease.dto';
 import type { ILeasesRepository } from './leases.repository';
@@ -8,6 +8,7 @@ import { Lease } from './lease.entity';
 import { LeaseStatus } from './leases.enum';
 import { LeaseApproveDto } from './dto/lease-approve.dto';
 import { TerminateLeaseDto } from './dto/terminate-lease.dto';
+import { NotFoundError } from '../../common/errors/NotFoundError';
 
 @Injectable()
 export class LeasesService {
@@ -63,7 +64,7 @@ export class LeasesService {
 
   async update(id: string, dto: UpdateLeaseDto, current: User) {
     const lease = await this.findOne(id, current);
-    if(!lease || !lease.id) throw new NotFoundException('Lease not found')
+    if(!lease || !lease.id) throw new NotFoundError('Lease not found')
     
     const data: Lease = {
       startDate: dto.startDate ? new Date(dto.startDate) : lease.startDate,
@@ -80,7 +81,7 @@ export class LeasesService {
 
   async remove(id: string, current: User) {
     const lease = await this.findOne(id, current);
-    if(!lease || !lease.id) throw new NotFoundException('Lease not found')
+    if(!lease || !lease.id) throw new NotFoundError('Lease not found')
     return this.leasesRepo.remove(lease.id, current)
   }
 

@@ -9,20 +9,26 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { User } from '../users/users.entity';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Permissions } from '../../common/decorators/permissions.decorator';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 
 @Controller('accounts')
+@SkipThrottle()
 @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 export class AccountsController {
   constructor(private readonly accountsService: AccountsService) {}
 
   @Post()
   @Roles('ADMIN')
+  @SkipThrottle({ default: true })
+  @Throttle({ default: { ttl: 3000, limit: 10 } })
   @Permissions('ACCOUNT:CREATE')
   create(@Body() dto: CreateAccountDto, @CurrentUser() current: User) {
     return this.accountsService.create(dto, current);
   }
 
   @Post('bulk')
+  @SkipThrottle({ default: true })
+  @Throttle({ default: { ttl: 3000, limit: 10 } })
   @Roles('ADMIN')
   @Permissions('ACCOUNT:CREATE')
   createBulk(@Body() dto: CreateAccountDto, @CurrentUser() current: User) {

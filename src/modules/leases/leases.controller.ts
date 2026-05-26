@@ -12,8 +12,10 @@ import type { User } from '../users/users.entity';
 import { LeaseApproveDto } from './dto/lease-approve.dto';
 import { TerminateLeaseDto } from './dto/terminate-lease.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @Controller('leases')
+@SkipThrottle()
 @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 export class LeasesController {
   constructor(private readonly leasesService: LeasesService) {}

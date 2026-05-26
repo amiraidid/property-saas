@@ -1,9 +1,10 @@
-import { BadRequestException, ForbiddenException, Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import {  ForbiddenException, Injectable } from "@nestjs/common";
 import { IAccountsRepository } from "../../modules/accounts/accounts.repository";
 import { PrismaService } from "../../prisma/prisma.service";
 import { Account } from "../../modules/accounts/accounts.entity";
 import { User } from "../../modules/users/users.entity";
+import { BadRequestError } from "../../common/errors/BadRequestError";
+import { ForbiddenError } from "../../common/errors/ForbiddenError";
 
 @Injectable()
 export class AccountsRepositoryPrisma implements IAccountsRepository {
@@ -15,7 +16,7 @@ export class AccountsRepositoryPrisma implements IAccountsRepository {
                 where: { code_companyId: { code: account.code, companyId: current.companyId } }
             });
             if (cc) {
-                throw new BadRequestException('account with that code is already exist')
+                throw new BadRequestError('account with that code is already exist')
             }
 
             return tx.account.create({
@@ -31,7 +32,7 @@ export class AccountsRepositoryPrisma implements IAccountsRepository {
 
     async createBulk(accounts: Account[], current: User): Promise<{ message: string; }> {
         if (!current.companyId) {
-            throw new ForbiddenException('Forbidden Resource')
+            throw new ForbiddenError('Forbidden Resource')
         }
 
         await this.prisma.account.createMany({
@@ -83,7 +84,7 @@ export class AccountsRepositoryPrisma implements IAccountsRepository {
         });
 
         if(cc?.companyId !== current.companyId) {
-            throw new ForbiddenException('Forbidden Resource')
+            throw new ForbiddenError('Forbidden Resource')
         }
 
         const updatedAccount = await this.prisma.account.update({
@@ -104,7 +105,7 @@ export class AccountsRepositoryPrisma implements IAccountsRepository {
         });
 
         if(account?.companyId !== current.companyId) {
-            throw new ForbiddenException('Forbidden Resource')
+            throw new ForbiddenError('Forbidden Resource')
         }
 
         await this.prisma.account.delete({

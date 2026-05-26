@@ -54,6 +54,18 @@ export class UsersController {
     return await this.authService.signIn(body, res);
   }
 
+  @Post('/signout')
+  @HttpCode(200)
+  async signout(
+    @CurrentUser() user: User,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    if (!user || !user.id) {
+      return { message: 'Login first' }
+    }
+    return await this.authService.signout(user.id, res);
+  }
+
   @Post('refresh')
   @UseGuards(JwtRefreshAuthGuard)
   async refresh(
@@ -67,7 +79,7 @@ export class UsersController {
   @Get('/:id')
   @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
   @Permissions('USER:READ')
-  @UseGuards(JwtAuthGuard)
+  @Roles('SUPER_ADMIN','ADMIN', 'USER')
   async findUser(@Param('id') id: string) {
     return this.usersService.findOne(id);
   }

@@ -1,8 +1,11 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { ILandlordRepository } from "../../modules/landlords/landlords.repository";
 import { Landlord } from "../../modules/landlords/landlords.entity";
 import { PrismaService } from "../../prisma/prisma.service";
 import { User } from "../../modules/users/users.entity";
+import { NotFoundError } from "../../common/errors/NotFoundError";
+import { ForbiddenError } from "../../common/errors/ForbiddenError";
+import { BadRequestError } from "../../common/errors/BadRequestError";
 
 @Injectable()
 export class LandlordRepositoryPrisma implements ILandlordRepository {
@@ -10,7 +13,7 @@ export class LandlordRepositoryPrisma implements ILandlordRepository {
 
     async create(landlord: Landlord, current: User): Promise<Landlord> {
         if (!current.companyId) {
-            throw new ForbiddenException("Sorry, you don\'t have permission to perform this action")
+            throw new ForbiddenError("Sorry, you don\'t have permission to perform this action")
         }
 
         const c = await this.prisma.landlord.create({
@@ -20,7 +23,7 @@ export class LandlordRepositoryPrisma implements ILandlordRepository {
             }
         });
         if (!c) {
-            throw new BadRequestException('failed to create')
+            throw new BadRequestError('failed to create')
         }
 
         return c as Landlord;
@@ -28,7 +31,7 @@ export class LandlordRepositoryPrisma implements ILandlordRepository {
 
     async createBulk(landlord: Landlord[], current: User): Promise<{ message: string; }> {
         if (!current.companyId) {
-            throw new ForbiddenException("Sorry, you don\'t have permission to perform this action")
+            throw new ForbiddenError("Sorry, you don\'t have permission to perform this action")
         }
 
         const c = await this.prisma.landlord.createMany({
@@ -36,7 +39,7 @@ export class LandlordRepositoryPrisma implements ILandlordRepository {
         });
 
         if (!c) {
-            throw new BadRequestException('failed to create')
+            throw new BadRequestError('failed to create')
         }
 
         return { message: "Successfully Added Landlords" };
@@ -45,12 +48,12 @@ export class LandlordRepositoryPrisma implements ILandlordRepository {
 
     async update(id: string, landlord: Landlord, current: User): Promise<Landlord> {
         if (!current || !current.id) {
-            throw new NotFoundException('make login first');
+            throw new NotFoundError('make login first');
         }
         
         const lnd = await this.findOne(id, current);
         if (current.companyId !== lnd.companyId) {
-            throw new ForbiddenException('Sorry, you don\'t have permission to perform this action')
+            throw new ForbiddenError('Sorry, you don\'t have permission to perform this action')
         }
 
         const upd = await this.prisma.landlord.update({
@@ -58,7 +61,7 @@ export class LandlordRepositoryPrisma implements ILandlordRepository {
             data: landlord
         });
         if (upd) {
-            throw new BadRequestException('failed to update')   
+            throw new BadRequestError('failed to update')   
         }
 
         return upd as Landlord;
@@ -69,7 +72,7 @@ export class LandlordRepositoryPrisma implements ILandlordRepository {
         const landlord= await this.prisma.landlord.findUnique({where: { id } })
 
         if (landlord?.companyId !== current.companyId) {
-            throw new ForbiddenException("Sorry, you don\'t have the access to this resource")
+            throw new ForbiddenError("Sorry, you don\'t have the access to this resource")
         }
         
         return landlord as Landlord;
@@ -81,7 +84,7 @@ export class LandlordRepositoryPrisma implements ILandlordRepository {
         const l = parseInt(limit) || 10;
 
         if (!current || !current.companyId) {
-            throw new NotFoundException("current not found")
+            throw new NotFoundError("current not found")
         }
 
         const [data, total] = await this.prisma.$transaction([
@@ -112,7 +115,7 @@ export class LandlordRepositoryPrisma implements ILandlordRepository {
         const landlord = await this.findOne(id, current);
 
         if (current.companyId !== landlord.companyId) {
-            throw new ForbiddenException("Sorry, you don\'t have permission to perform this action")
+            throw new ForbiddenError("Sorry, you don\'t have permission to perform this action")
         }
 
         await this.prisma.landlord.delete({ where: { id: landlord.id } });

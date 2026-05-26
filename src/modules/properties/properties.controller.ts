@@ -9,29 +9,31 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { User } from '../users/users.entity';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Permissions } from '../../common/decorators/permissions.decorator';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @Controller('properties')
+@SkipThrottle()
 @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 export class PropertiesController {
   constructor(private readonly propertiesService: PropertiesService) {}
 
   @Post()
   @Roles('ADMIN', 'USER')
-  @Permissions('UNIT:CREATE')
+  @Permissions('PROPERTY:CREATE')
   create(@Body() createPropertyDto: CreatePropertyDto, @CurrentUser() current: User) {
     return this.propertiesService.create(createPropertyDto, current);
   }
 
   @Post('bulk')
   @Roles('ADMIN', 'USER')
-  @Permissions('UNIT:CREATE')
+  @Permissions('PROPERTY:CREATE')
   createBulk(@Body() createPropertyDto: CreatePropertyDto[], @CurrentUser() current: User) {
     return this.propertiesService.createBulk(createPropertyDto, current);
   }
 
   @Get()
   @Roles('ADMIN', 'USER')
-  @Permissions('UNIT:READ')
+  @Permissions('PROPERTY:READ')
   findAll(
     @Query('page') page: string, 
     @Query('limit') limit: string, 
@@ -42,14 +44,14 @@ export class PropertiesController {
 
   @Get(':id')
   @Roles('ADMIN', 'USER')
-  @Permissions('UNIT:READ')
+  @Permissions('PROPERTY:READ')
   findOne(@Param('id') id: string, @CurrentUser() current: User) {
     return this.propertiesService.findOne(id, current);
   }
 
   @Put(':id')
   @Roles('ADMIN', 'USER')
-  @Permissions('UNIT:UPDATE')
+  @Permissions('PROPERTY:UPDATE')
   update(
     @Param('id') id: string, 
     @Body() updatePropertyDto: UpdatePropertyDto,
@@ -60,7 +62,7 @@ export class PropertiesController {
 
   @Delete(':id')
   @Roles('ADMIN', 'USER')
-  @Permissions('UNIT:DELETE')
+  @Permissions('PROPERTY:DELETE')
   remove(@Param('id') id: string, @CurrentUser() current: User) {
     return this.propertiesService.remove(id, current);
   }

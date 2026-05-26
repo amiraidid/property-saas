@@ -1,8 +1,11 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { IPaymentMethodRepository } from "../../modules/payment-method/payment-method.repository";
 import { PrismaService } from "../../prisma/prisma.service";
 import { PaymentMethod } from "../../modules/payment-method/payment-method.entity";
 import { User } from "../../modules/users/users.entity";
+import { BadRequestError } from "../../common/errors/BadRequestError";
+import { ForbiddenError } from "../../common/errors/ForbiddenError";
+import { NotFoundError } from "../../common/errors/NotFoundError";
 
 @Injectable()
 export class PaymentMethodRepositoryPrisma implements IPaymentMethodRepository {
@@ -11,14 +14,14 @@ export class PaymentMethodRepositoryPrisma implements IPaymentMethodRepository {
     async create(paymentMethod: PaymentMethod, current: User): Promise<PaymentMethod> {
         const createdPaymentMethod = await this.prisma.$transaction(async (tx) => {
             if (!current.companyId) {
-                throw new ForbiddenException('Forbidden Resource')
+                throw new ForbiddenError('Forbidden Resource')
             }
             const account = await tx.account.findUnique({ 
                 where: { id: paymentMethod.accountId },
             });
             
             if (!account || !account.id) {
-                throw new NotFoundException('account not found');
+                throw new NotFoundError('account not found');
             }
 
             const data = await tx.paymentMethod.findUnique({
@@ -30,7 +33,7 @@ export class PaymentMethodRepositoryPrisma implements IPaymentMethodRepository {
                 }
             });
 
-            if (data) throw new BadRequestException('Payment Method already exist');
+            if (data) throw new BadRequestError('Payment Method already exist');
 
             return tx.paymentMethod.create({
                 data: {
@@ -45,7 +48,7 @@ export class PaymentMethodRepositoryPrisma implements IPaymentMethodRepository {
 
     async createBulk(paymentMethod: PaymentMethod[], current: User): Promise<{ message: string; }> {
         if (!current.companyId) {
-            throw new ForbiddenException('Forbidden Resource')
+            throw new ForbiddenError('Forbidden Resource')
         }
 
         await this.prisma.paymentMethod.createMany({
@@ -60,7 +63,7 @@ export class PaymentMethodRepositoryPrisma implements IPaymentMethodRepository {
 
     async findOne(id: string, current: User): Promise<PaymentMethod> {
         if (!current.companyId) {
-            throw new ForbiddenException('Forbidden Resource')
+            throw new ForbiddenError('Forbidden Resource')
         }
 
         const paymentMethod = await this.prisma.paymentMethod.findUnique({
@@ -101,7 +104,7 @@ export class PaymentMethodRepositoryPrisma implements IPaymentMethodRepository {
         });
 
         if (pm?.companyId !== current.companyId) {
-            throw new ForbiddenException("Forbidden Resource")
+            throw new ForbiddenError("Forbidden Resource")
         }
 
         const updatedPaymentMethod = await this.prisma.paymentMethod.update({
@@ -121,7 +124,7 @@ export class PaymentMethodRepositoryPrisma implements IPaymentMethodRepository {
         });
 
         if (pm?.companyId !== current.companyId) {
-            throw new ForbiddenException("Forbidden Resource")
+            throw new ForbiddenError("Forbidden Resource")
         }
 
         await this.prisma.paymentMethod.delete({

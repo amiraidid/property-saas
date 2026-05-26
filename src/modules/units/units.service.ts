@@ -1,4 +1,4 @@
-import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { CreateUnitDto } from './dto/create-unit.dto';
 import { UpdateUnitDto } from './dto/update-unit.dto';
 import type { IUnitsRepository } from './units.repository';
@@ -6,6 +6,8 @@ import { IUNITS_REPO } from './units.repository';
 import { User } from '../users/users.entity';
 import { Unit } from './units.entity';
 import { UnitStatus, UnitType } from './units.enum';
+import { NotFoundError } from '../../common/errors/NotFoundError';
+import { ForbiddenError } from '../../common/errors/ForbiddenError';
 
 @Injectable()
 export class UnitsService {
@@ -60,10 +62,10 @@ export class UnitsService {
 
   async update(id: string, dto: UpdateUnitDto, current: User) {
     const unit = await this.findOne(id, current);
-    if (!unit.id) throw new NotFoundException('provided unit id does not exist'); 
+    if (!unit.id) throw new NotFoundError('provided unit id does not exist'); 
 
     if (current.companyId !== unit.companyId) {
-      throw new ForbiddenException('Forbidden Resource')
+      throw new ForbiddenError('Forbidden Resource')
     }
 
     const data: Unit = {
@@ -86,10 +88,10 @@ export class UnitsService {
 
   async remove(id: string, current: User) {
     const unit = await this.findOne(id, current);
-    if (!unit.id) throw new NotFoundException('provided unit id does not exist'); 
+    if (!unit.id) throw new NotFoundError('provided unit id does not exist'); 
 
     if (current.companyId !== unit.companyId) {
-      throw new ForbiddenException('Forbidden Resource')
+      throw new ForbiddenError('Forbidden Resource')
     }
 
     await this.unitRepo.remove(unit.id, current);

@@ -8,8 +8,10 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { Permissions } from '../../common/decorators/permissions.decorator';
 import { AssignRoleToPermissionsDto } from './dtos/assign-role.dto';
 import { UpdatePermissionDto } from './dtos/update-permission.dto';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @Controller('permissions')
+@SkipThrottle()
 @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 export class PermissionsController {
   constructor(private readonly permissionService: PermissionService) {}

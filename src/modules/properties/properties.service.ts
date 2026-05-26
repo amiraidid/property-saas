@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { CreatePropertyDto } from './dto/create-property.dto';
 import { UpdatePropertyDto } from './dto/update-property.dto';
 import { IPROPERTY_REPO } from './properties.repository';
@@ -6,6 +6,7 @@ import type { IPropertyRepository } from './properties.repository';
 import { User } from '../users/users.entity';
 import { Property } from './properties.entity';
 import { PropertyType } from './properties.enum';
+import { NotFoundError } from '../../common/errors/NotFoundError';
 
 @Injectable()
 export class PropertiesService {
@@ -58,7 +59,7 @@ export class PropertiesService {
 
   async update(id: string, dto: UpdatePropertyDto, current: User) {
     const property = await this.findOne(id, current);
-    if (!property || !property.id) throw new NotFoundException('property not found')
+    if (!property || !property.id) throw new NotFoundError('property not found')
     const data: Property = {
       name: dto.name || property.name,
       description: dto.description || property.description,
@@ -77,7 +78,7 @@ export class PropertiesService {
 
   async remove(id: string, current: User) {
     const property = await this.findOne(id, current);
-    if (!property || !property.id) throw new NotFoundException('property not found')
+    if (!property || !property.id) throw new NotFoundError('property not found')
     return this.propertyRepo.remove(property.id, current);
   }
 }

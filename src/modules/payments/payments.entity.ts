@@ -6,7 +6,7 @@ export interface Payment {
     amount: number
     dueDate: Date;
     paidDate?: Date
-    paidMonth: Date;
+    // paidMonths: PaymentMonth;
     receiptNumber: string;
     companyId: string;
     leaseId: string;

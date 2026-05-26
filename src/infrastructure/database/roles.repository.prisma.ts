@@ -6,6 +6,8 @@ import {
 import { IRolesRepository } from '../../modules/roles/roles.repository';
 import { Roles } from '../../modules/roles/roles.types';
 import { PrismaService } from '../../prisma/prisma.service';
+import { BadRequestError } from '../../common/errors/BadRequestError';
+import { NotFoundError } from '../../common/errors/NotFoundError';
 
 @Injectable()
 export class RolesRepositoryPrisma implements IRolesRepository {
@@ -19,7 +21,7 @@ export class RolesRepositoryPrisma implements IRolesRepository {
     });
 
     if (!r) {
-      throw new BadRequestException('Failed to create a Role');
+      throw new BadRequestError('Failed to create a Role');
     }
 
     return r;
@@ -29,7 +31,7 @@ export class RolesRepositoryPrisma implements IRolesRepository {
     const addRoleToUser = await this.prisma.$transaction(async (tx) => {
       const r = await tx.role.findUnique({ where: { id: roleId } });
       if (!r) {
-        throw new NotFoundException('role not found');
+        throw new NotFoundError('role not found');
       }
 
       const u = await tx.user.findUnique({
@@ -37,7 +39,7 @@ export class RolesRepositoryPrisma implements IRolesRepository {
         include: { role: true },
       });
       if (!u) {
-        throw new NotFoundException('user not found');
+        throw new NotFoundError('user not found');
       }
 
       await tx.user.update({
@@ -56,7 +58,7 @@ export class RolesRepositoryPrisma implements IRolesRepository {
   async findOne(id: string): Promise<Roles> {
     const role = await this.prisma.role.findUnique({ where: { id } });
     if (!role) {
-      throw new NotFoundException('role not found');
+      throw new NotFoundError('role not found');
     }
 
     return role;
@@ -72,7 +74,7 @@ export class RolesRepositoryPrisma implements IRolesRepository {
     });
 
     if (!roles || roles.length === 0) {
-      throw new NotFoundException('roles not found');
+      throw new NotFoundError('roles not found');
     }
 
     return roles;
@@ -88,7 +90,7 @@ export class RolesRepositoryPrisma implements IRolesRepository {
     });
 
     if (!updateRole) {
-      throw new BadRequestException('Failed to update this role');
+      throw new BadRequestError('Failed to update this role');
     }
 
     return updateRole;

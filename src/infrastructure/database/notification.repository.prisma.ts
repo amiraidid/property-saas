@@ -3,6 +3,9 @@ import { INotificationRepository } from "../../modules/notifications/notificatio
 import { PrismaService } from "../../prisma/prisma.service";
 import { Notification } from "../../modules/notifications/notifications.entity";
 import { User } from "../../modules/users/users.entity";
+import { BadRequestError } from "../../common/errors/BadRequestError";
+import { ForbiddenError } from "../../common/errors/ForbiddenError";
+import { NotFoundError } from "../../common/errors/NotFoundError";
 
 @Injectable()
 export class NotificationRepositoryPrisma implements INotificationRepository {
@@ -10,14 +13,14 @@ export class NotificationRepositoryPrisma implements INotificationRepository {
 
     async create(notification: Notification, current: User): Promise<Notification> {
         if (!current.companyId) {
-            throw new ForbiddenException('Forbidden Resource');
+            throw new ForbiddenError('Forbidden Resource');
         }
 
         const createdNotification = await this.prisma.notification.create({
             data: notification
         });
         if (!createdNotification) {
-            throw new BadRequestException('Failed to create notification')
+            throw new BadRequestError('Failed to create notification')
         }
 
         return createdNotification
@@ -25,9 +28,9 @@ export class NotificationRepositoryPrisma implements INotificationRepository {
 
     async update(id: string, notification: Notification, current: User): Promise<Notification> {
         const ntf = await this.prisma.notification.findUnique({ where: { id } });
-        if (!ntf || !ntf.id) throw new NotFoundException('notification not found');
+        if (!ntf || !ntf.id) throw new NotFoundError('notification not found');
         if (ntf.companyId !== current.companyId) {
-            throw new ForbiddenException('Forbidden Resource')
+            throw new ForbiddenError('Forbidden Resource')
         }
 
         const updateNotification = await this.prisma.notification.update({
@@ -43,9 +46,9 @@ export class NotificationRepositoryPrisma implements INotificationRepository {
     async findOne(id: string, current: User): Promise<Notification> {
         const ntf = await this.prisma.notification.findUnique({ where: { id } });
 
-        if (!ntf || !ntf.id) throw new NotFoundException('notification not found');
+        if (!ntf || !ntf.id) throw new NotFoundError('notification not found');
         if (ntf.companyId !== current.companyId) {
-            throw new ForbiddenException('Forbidden Resource')
+            throw new ForbiddenError('Forbidden Resource')
         }
 
         return ntf;
@@ -75,9 +78,9 @@ export class NotificationRepositoryPrisma implements INotificationRepository {
 
     async remove(id: string, current: User): Promise<{ message: string; }> {
         const ntf = await this.prisma.notification.findUnique({ where: { id } });
-        if(!ntf || !ntf.id) throw new NotFoundException('notification not found');
+        if(!ntf || !ntf.id) throw new NotFoundError('notification not found');
         if (ntf.companyId !== current.companyId) {
-            throw new ForbiddenException('Forbidden Resource')
+            throw new ForbiddenError('Forbidden Resource')
         }
 
         await this.prisma.notification.delete({

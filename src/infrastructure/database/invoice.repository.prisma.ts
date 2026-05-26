@@ -1,4 +1,4 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { INvoiceRepository } from "../../modules/invoice/invoice.repository";
 import { PrismaService } from "../../prisma/prisma.service";
 import { Invoice } from "../../modules/invoice/invoice.entity";
@@ -8,6 +8,9 @@ import { PdfService } from "../services/pdf/pdf.service";
 import { PdfData } from "../../modules/leases/leases.interface";
 import { LeaseStatus } from "../../modules/leases/leases.enum";
 import { CloudinaryService } from "../services/cloudinary/cloudinary.service";
+import { BadRequestError } from "../../common/errors/BadRequestError";
+import { ForbiddenError } from "../../common/errors/ForbiddenError";
+import { NotFoundError } from "../../common/errors/NotFoundError";
 
 @Injectable()
 export class InvoiceRepositoryPrisma implements INvoiceRepository {
@@ -20,31 +23,37 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
     async create(invoice: Invoice, current: User): Promise<Invoice> {
         const createdInvoice = await this.prisma.$transaction(async (tx) => {
             // check if the tenantId or the leaseId is exists
-            const tenant = invoice.tenantId ? await tx.tenant.findUnique({ where: { id: invoice.tenantId }, include: { leases: true } }) : null;
+            const tenant = invoice.tenantId ? await tx.tenant.findUnique({
+                where: { id: invoice.tenantId }, include: { leases: true }
+            }) : null;
+
             const lease = invoice.leaseId ?
                 await tx.lease.findUnique({ where: { id: invoice.leaseId }, include: { unit: true } }) : null;
 
+            if (lease && lease.status === LeaseStatus.PENDING || lease && lease.status == LeaseStatus.DRAFT) {
+                throw new BadRequestError('This Lease haven\'t Started Yet, or still waiting to be approved')
+            }
+            
             for (const item of invoice.items) {
                 if (item.type === InvoiceType.RENT) {
                     if (!tenant || !lease) {
-                        throw new ForbiddenException('Forbidden Resource')
+                        throw new ForbiddenError('Forbidden Resource')
                     }
 
-                    
                     // check if the tenant's lease is same with provided lease, and make sure that lease is active
                     const tenantLease = tenant.leases.map(l => {
-                        return l.id === lease.id && l.status === LeaseStatus.ACTIVE 
+                        return l.id === lease.id && l.status === LeaseStatus.ACTIVE
                     });
 
                     if (!tenantLease) {
-                        throw new BadRequestException('The Lease is not active at moment');
+                        throw new BadRequestError('The Lease is not active at moment');
                     }
 
                     if (current.companyId !== tenant.companyId
                         || current.companyId !== lease.companyId
                         || tenant.companyId !== lease.companyId
                     ) {
-                        throw new ForbiddenException('Forbidden Resource')
+                        throw new ForbiddenError('Forbidden Resource')
                     }
 
                     // check if the dueData is in the range of the lease
@@ -52,9 +61,9 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
                     const start = new Date(lease.startDate).getTime();
                     const end = new Date(lease.endDate).getTime();
 
-                    
+
                     if (start > due || due > end) {
-                        throw new BadRequestException('Due date out of lease range');
+                        throw new BadRequestError('Due date out of lease range');
                     }
 
                 }
@@ -81,20 +90,20 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
         const tnant = {
             tenantEmail: createdInvoice.tenant && createdInvoice.tenant?.email,
             tenantPhone: createdInvoice.tenant && createdInvoice.tenant?.phone,
-            fullName:createdInvoice.tenant && 
-            createdInvoice.tenant.firstName + ' ' + createdInvoice.tenant.middleName,
+            fullName: createdInvoice.tenant &&
+                createdInvoice.tenant.firstName + ' ' + createdInvoice.tenant.middleName,
         }
         const pdfData = this.pdf(createdInvoice.crtInv, tnant, createdInvoice.lease);
-        
+
         const pdf = await this.pdfService.generatePdf(pdfData, 'invoice-doc.ejs');
         if (!pdf) {
-            throw new BadRequestException('failed to generate lease document pdf')
+            throw new BadRequestError('failed to generate lease document pdf')
         }
 
         const fileName = `invoice_document-${Date.now().toString()}`
         const upload = await this.cloudinaryService.uploadBuffer(pdf, fileName);
         if (!upload) {
-            throw new BadRequestException('failed to upload Lease Document');
+            throw new BadRequestError('failed to upload Lease Document');
         }
 
         await this.prisma.invoiceFile.create({
@@ -127,7 +136,7 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
         });
 
         if (!invoice) {
-            throw new NotFoundException('Invoice is not found')
+            throw new NotFoundError('Invoice is not found')
         }
 
         return invoice as unknown as Invoice;
@@ -160,7 +169,7 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
 
         return {
             data: normalizedData as unknown as Invoice[],
-            total, 
+            total,
             page: p,
             limit: l
         }
@@ -168,7 +177,7 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
 
     async update(id: string, invoice: Invoice, current: User): Promise<Invoice> {
         const inv = await this.findOne(id, current);
-        
+
         const updatedInvoice = await this.prisma.invoice.update({
             where: { id: inv.id, companyId: current.companyId },
             data: {
@@ -190,7 +199,7 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
         });
 
         if (!updatedInvoice) {
-            throw new BadRequestException('Failed to update Invoice')
+            throw new BadRequestError('Failed to update Invoice')
         }
 
         return updatedInvoice as unknown as Invoice;
@@ -204,12 +213,12 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
         });
 
         if (!inv || !inv.id) {
-            throw new NotFoundException('Invoice is not found')
+            throw new NotFoundError('Invoice is not found')
         }
 
         const files = inv?.invoiceFiles || []
 
-        for(const file of files) {
+        for (const file of files) {
             if (file) {
                 await this.cloudinaryService.deleteFile(file.filePublicId);
             }
@@ -220,7 +229,7 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
         });
 
         if (!removedInvoice) {
-            throw new BadRequestException('Failed to remove the invoice')
+            throw new BadRequestError('Failed to remove the invoice')
         }
 
         return { message: "successfully deleted" }
@@ -232,10 +241,10 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
             include: { invoiceFiles: true }
         });
 
-        if (!invoice || !invoice.id) throw new NotFoundException('invoice not found');
+        if (!invoice || !invoice.id) throw new NotFoundError('invoice not found');
         const upload = await this.cloudinaryService.uploadFile(file);
         if (!upload) {
-            throw new BadRequestException('failed to upload Lease Document');
+            throw new BadRequestError('failed to upload Lease Document');
         }
 
         const invFile = await this.prisma.invoiceFile.create({
@@ -248,11 +257,11 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
         });
 
         if (!invFile) {
-            throw new BadRequestException('Failed to upload')
+            throw new BadRequestError('Failed to upload')
         }
 
         return this.prisma.invoice.findUnique({
-            where: { id: invoice.id, companyId: current.companyId  }
+            where: { id: invoice.id, companyId: current.companyId }
         }) as unknown as Invoice;
     }
     async removeInvoiceFile(invoiceId: string, fileId: string, current: User): Promise<Invoice> {
@@ -261,10 +270,10 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
             include: { invoiceFiles: true }
         });
 
-        if (!invoice || !invoice.id) throw new NotFoundException('invoice not found');
+        if (!invoice || !invoice.id) throw new NotFoundError('invoice not found');
 
         const files = invoice.invoiceFiles || [];
-        for(const file of files) {
+        for (const file of files) {
             if (file.filePublicId === fileId) {
                 await this.cloudinaryService.deleteFile(file.filePublicId);
                 await this.prisma.invoiceFile.delete({
@@ -274,12 +283,12 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
         }
 
         return this.prisma.invoice.findUnique({
-            where: { id: invoice.id, companyId: current.companyId  }
+            where: { id: invoice.id, companyId: current.companyId }
         }) as unknown as Invoice;
     }
 
     private pdf(invoice: any, tenant: any, lease: any) {
-        return  {
+        return {
             companyName: invoice.company.name,
             companyEmail: invoice.company.email,
             companyPhone: invoice.company.phone,

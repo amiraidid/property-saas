@@ -9,13 +9,16 @@ import { Permissions } from "../../common/decorators/permissions.decorator";
 import { UpdateCompanyDto } from "./dtos/update-company.dto";
 import { assignUsersToCompanyDto } from "./dtos/assign-user-to-co.dto";
 import { removeUsersFromCompanyDto } from "./dtos/remove-user-from-co.dto";
+import { SkipThrottle } from "@nestjs/throttler";
 
 @Controller('company')
+@SkipThrottle()
 @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 export class CompanyController {
     constructor (private readonly companyService: CompanyService) {}
 
     @Post()
+    @SkipThrottle({ default: false })
     @Roles('SUPER_ADMIN')
     @Permissions('COMPANY:CREATE')
     create(@Body() body: CreateCompanyDto) {

@@ -7,6 +7,9 @@ import {
 import { IUserRepository } from '../../modules/users/users.repository';
 import { User } from '../../modules/users/users.entity';
 import { PrismaService } from '../../prisma/prisma.service';
+import { BadRequestError } from '../../common/errors/BadRequestError';
+import { ForbiddenError } from '../../common/errors/ForbiddenError';
+import { NotFoundError } from '../../common/errors/NotFoundError';
 
 @Injectable()
 export class UsersRepositoryPrisma implements IUserRepository {
@@ -21,17 +24,17 @@ export class UsersRepositoryPrisma implements IUserRepository {
       });
 
       const u = await tx.user.findUnique({ where: { email: user.email } });
-      if (u) throw new BadRequestException('user with this email already exist');
+      if (u) throw new BadRequestError('user with this email already exist');
 
       const role = await tx.role.findFirst({ where: { name: 'USER' } })
 
       if (!current?.companyId && current?.role?.name !== 'SUPER_ADMIN') {
-        throw new ForbiddenException('current user has no company')
+        throw new ForbiddenError('current user has no company')
       }
 
       if (current.role?.name === 'SUPER_ADMIN') {
         if (!user.companyId) {
-          throw new BadRequestException("Provide a company Id")
+          throw new BadRequestError("Provide a company Id")
         } else {
           return tx.user.create({
             data: {
@@ -46,7 +49,7 @@ export class UsersRepositoryPrisma implements IUserRepository {
           data: {
             ...user,
             companyId: current.companyId,
-            roleId: user.roleId ?? role?.id ?? (() => { throw new BadRequestException('Role ID is missing'); })()
+            roleId: user.roleId ?? role?.id ?? (() => { throw new BadRequestError('Role ID is missing'); })()
           }
         })
       }
@@ -62,7 +65,7 @@ export class UsersRepositoryPrisma implements IUserRepository {
       include: { role: true },
     });
     if (!user) {
-      throw new NotFoundException('user not found');
+      throw new NotFoundError('user not found');
     }
 
     return {
@@ -76,7 +79,7 @@ export class UsersRepositoryPrisma implements IUserRepository {
       include: { role: true },
     });
     if (!user) {
-      throw new NotFoundException('user not found');
+      throw new NotFoundError('user not found');
     }
 
     return {
@@ -88,9 +91,9 @@ export class UsersRepositoryPrisma implements IUserRepository {
     Promise<{ data: User[], total: number; page: number; limit: number }> {
 
     const user = await this.prisma.user.findUnique({ where: { id: currentId }, include: { role: true } });
-    if (!user) throw new NotFoundException('user not found');
+    if (!user) throw new NotFoundError('user not found');
     if (!user.companyId || user.role?.name !== 'SUPER_ADMIN') {
-      throw new ForbiddenException("sorry, you don\\'t have the permisssion to access this resource")
+      throw new ForbiddenError("sorry, you don\\'t have the permisssion to access this resource")
     }
 
     const p = parseInt(page) || 1;
@@ -123,9 +126,9 @@ export class UsersRepositoryPrisma implements IUserRepository {
   async update(id: string, user: User, currentId: string): Promise<User> {
 
     const current = await this.prisma.user.findUnique({ where: { id: currentId }, include: { role: true } });
-    if (!current) throw new NotFoundException('user not found');
+    if (!current) throw new NotFoundError('user not found');
 
-    if (!current.companyId || current.role?.name !== 'SUPER_ADMIN') throw new ForbiddenException("sorry, you don\\'t have the permisssion to access this resource")
+    if (!current.companyId || current.role?.name !== 'SUPER_ADMIN') throw new ForbiddenError("sorry, you don\\'t have the permisssion to access this resource")
 
 
     const update_user = await this.prisma.user.update({
@@ -137,7 +140,7 @@ export class UsersRepositoryPrisma implements IUserRepository {
     });
 
     if (!update_user) {
-      throw new BadRequestException('Failed to update this user');
+      throw new BadRequestError('Failed to update this user');
     }
 
     return {
@@ -151,7 +154,7 @@ export class UsersRepositoryPrisma implements IUserRepository {
       include: { role: true },
     });
     if (!user) {
-      throw new NotFoundException('user not found');
+      throw new NotFoundError('user not found');
     }
 
     const u = await this.prisma.user.update({
@@ -167,16 +170,16 @@ export class UsersRepositoryPrisma implements IUserRepository {
   async remove(id: string, currentId: string): Promise<{ message: string; user: User }> {
 
     const current = await this.prisma.user.findUnique({ where: { id: currentId }, include: { role: true } });
-    if (!current) throw new NotFoundException('user not found');
+    if (!current) throw new NotFoundError('user not found');
     if (!current.companyId || current.role?.name !== 'SUPER_ADMIN') {
-      throw new ForbiddenException("sorry, you don\\'t have the permisssion to access this resource")
+      throw new ForbiddenError("sorry, you don\\'t have the permisssion to access this resource")
     }
 
     const user = await this.findOne(id);
 
     const remove_user = await this.prisma.user.delete({ where: { id, companyId: current.companyId } });
     if (!remove_user) {
-      throw new BadRequestException('Failed to update this user');
+      throw new BadRequestError('Failed to update this user');
     }
 
     return { message: 'successfully removed', user };

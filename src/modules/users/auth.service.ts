@@ -6,6 +6,7 @@ import * as bcrypt from 'bcrypt';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Response } from 'express';
+import { NotFoundError } from '../../common/errors/NotFoundError';
 
 @Injectable()
 export class AuthService {
@@ -28,12 +29,15 @@ export class AuthService {
     return user;
   }
 
+  async signout(userId: string, res: Response) {
+    
+  }
+
   async refreshSession(userId: string, res: Response) {
     const user = await this.usersService.findOne(userId);
     await this.issueSession(user, res);
     return user;
   }
-
   async validateRefreshToken(userId: string, token?: string) {
     if (!token) throw new UnauthorizedException('Invalid refresh token');
 
@@ -51,7 +55,9 @@ export class AuthService {
     const user = await this.usersService.findbyEmail(email);
     const valid = user && (await bcrypt.compare(password, user.password));
 
-    if (!valid) throw new UnauthorizedException('Invalid credentials');
+    if (!valid) {
+      throw new UnauthorizedException('Invalid credentials')
+    }
     return user;
   }
 
@@ -72,6 +78,7 @@ export class AuthService {
     res.cookie('Authenticated', accessToken, {
       httpOnly: true,
       secure: isProd,
+      sameSite: 'strict',
       expires: this.expiry('jwt.access.expiresIn'),
     });
 

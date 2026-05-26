@@ -1,10 +1,11 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { CreatePaymentMethodDto } from './dto/create-paymant-method.dto';
 import { UpdatePaymentMethodDto } from './dto/update-paymant-method.dto';
 import type { IPaymentMethodRepository } from './payment-method.repository';
 import { IPAYMENTMETHOD_REPO } from './payment-method.repository';
 import { User } from '../users/users.entity';
 import { PaymentMethod } from './payment-method.entity';
+import { NotFoundError } from '../../common/errors/NotFoundError';
 
 @Injectable()
 export class PaymentMethodService {
@@ -46,7 +47,7 @@ export class PaymentMethodService {
 
   async update(id: string, dto: UpdatePaymentMethodDto, current: User) {
     const paymentMethod = await this.findOne(id, current);
-    if (!paymentMethod || !paymentMethod.id) throw new NotFoundException('payment method not found');
+    if (!paymentMethod || !paymentMethod.id) throw new NotFoundError('payment method not found');
 
     const data: PaymentMethod = {
       name: dto.name || paymentMethod.name,
@@ -62,7 +63,7 @@ export class PaymentMethodService {
 
   async remove(id: string, current: User) {
     const paymentMethod = await this.findOne(id, current);
-    if (!paymentMethod || !paymentMethod.id) throw new NotFoundException('payment method not found');
+    if (!paymentMethod || !paymentMethod.id) throw new NotFoundError('payment method not found');
 
     return this.paymentMethodRepo.remove(paymentMethod.id, current)
   }

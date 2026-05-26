@@ -28,6 +28,9 @@ import { TransactionsModule } from './modules/transactions/transactions.module';
 import { EntriesModule } from './modules/entries/entries.module';
 import { InvoiceModule } from './modules/invoice/invoice.module';
 import { AccountsModule } from './modules/accounts/accounts.module';
+import { AppLogger } from './common/logging/logger';
+import { LoggerModule } from 'nestjs-pino';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 @Module({
   imports: [
@@ -44,7 +47,47 @@ import { AccountsModule } from './modules/accounts/accounts.module';
     }),
 
     EventEmitterModule.forRoot(),
-    
+    ThrottlerModule.forRoot({
+      throttlers:[
+        {
+          ttl: 60000,
+          limit: 5
+        }
+      ]
+    }),
+
+    LoggerModule.forRoot({
+      pinoHttp: {
+        transport:
+          process.env.NODE_ENV !== 'production' ? {
+            target: 'pino-pretty',
+            options: {
+              singleLine: true,
+              colorize: true
+            },
+          } : undefined,
+        level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
+        autoLogging: true,
+        customProps: (req) => ({
+          context: 'HTTP',
+        }),
+        serializers: {
+          req(req) {
+            return {
+              method: req.method,
+              url: req.url
+            };
+          },
+
+          res(res) {
+            return {
+              statusCode: res.statusCode
+            };
+          },
+        }
+      }
+    }),
+
     // other Modules
     PrismaModule,
     UsersModule,
@@ -67,7 +110,7 @@ import { AccountsModule } from './modules/accounts/accounts.module';
     AccountsModule,
   ],
   providers: [
-    
+    AppLogger
   ],
 })
-export class AppModule {}
+export class AppModule { }

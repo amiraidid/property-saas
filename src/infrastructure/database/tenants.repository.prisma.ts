@@ -3,6 +3,9 @@ import { ITenantRepository } from "../../modules/tenants/tenants.repository";
 import { Tenants } from "../../modules/tenants/tenants.entity";
 import { PrismaService } from "../../prisma/prisma.service";
 import { User } from "../../modules/users/users.entity";
+import { BadRequestError } from "../../common/errors/BadRequestError";
+import { NotFoundError } from "../../common/errors/NotFoundError";
+import { ForbiddenError } from "../../common/errors/ForbiddenError";
 
 @Injectable()
 export class TenantsRepositoryPrisma implements ITenantRepository {
@@ -11,7 +14,7 @@ export class TenantsRepositoryPrisma implements ITenantRepository {
     async create(tenant: Tenants, current: User): Promise<Tenants> {
 
         if (!current.companyId) {
-            throw new ForbiddenException("Sorry, you don\'t have the permission to access this resource")
+            throw new ForbiddenError("Sorry, you don\'t have the permission to access this resource")
         }
 
         const t = await this.prisma.tenant.create({
@@ -22,7 +25,7 @@ export class TenantsRepositoryPrisma implements ITenantRepository {
         });
 
         if (!t) {
-            throw new BadRequestException('failed to create')
+            throw new BadRequestError('failed to create')
         }
 
         return t as Tenants;
@@ -31,7 +34,7 @@ export class TenantsRepositoryPrisma implements ITenantRepository {
     async createBulk(tenants: Tenants[], current: User): Promise<{ message: string }> {
 
         if (!current.companyId) {
-            throw new ForbiddenException("Sorry, you don\'t have the permission to access this resource")
+            throw new ForbiddenError("Sorry, you don\'t have the permission to access this resource")
         }
 
        await this.prisma.tenant.createMany({
@@ -44,14 +47,14 @@ export class TenantsRepositoryPrisma implements ITenantRepository {
     async findOne(id: string, current: User): Promise<Tenants> {
 
         if (!current.companyId) {
-            throw new ForbiddenException("Sorry, you don\'t have the permission to access this resource")
+            throw new ForbiddenError("Sorry, you don\'t have the permission to access this resource")
         }
 
         const tenant = await this.prisma.tenant.findUnique({
             where: { id, companyId: current.companyId },
         });
         if (!tenant) {
-            throw new NotFoundException('tenant not found')
+            throw new NotFoundError('tenant not found')
         }
 
         return tenant as Tenants;
@@ -64,7 +67,7 @@ export class TenantsRepositoryPrisma implements ITenantRepository {
     ): Promise<{ data: Tenants[]; total: number; page: number; limit: number }> {
 
         if (!current.companyId) {
-            throw new ForbiddenException(
+            throw new ForbiddenError(
                 "Sorry, you don't have the permission to access this resource"
             );
         }
@@ -98,7 +101,7 @@ export class TenantsRepositoryPrisma implements ITenantRepository {
     async update(id: string, tenant: Tenants, current: User): Promise<Tenants> {
 
         if (!current.companyId) {
-            throw new ForbiddenException(
+            throw new ForbiddenError(
                 "Sorry, you don't have the permission to access this resource"
             );
         }
@@ -111,7 +114,7 @@ export class TenantsRepositoryPrisma implements ITenantRepository {
             }
         });
         if (!updated) {
-            throw new BadRequestException('failed to update')
+            throw new BadRequestError('failed to update')
         }
 
         return updated as Tenants;
@@ -119,7 +122,7 @@ export class TenantsRepositoryPrisma implements ITenantRepository {
 
     async remove(id: string, current: User): Promise<{ message: string }> {
         if (!current.companyId) {
-            throw new ForbiddenException(
+            throw new ForbiddenError(
                 "Sorry, you don't have the permission to access this resource"
             );
         }
@@ -128,7 +131,7 @@ export class TenantsRepositoryPrisma implements ITenantRepository {
             where: { id: tenant.id, companyId: current.companyId } 
         });
         if (!rvd) {
-            throw new BadRequestException('failed to delete');
+            throw new BadRequestError('failed to delete');
         }
 
         return { message: 'successfully deleted' }

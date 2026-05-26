@@ -274,7 +274,8 @@ model Payment {
   amount        Decimal       @db.Decimal(10, 2)
   dueDate       DateTime
   paidDate      DateTime
-  paidMonth    DateTime
+  // paidMonth     DateTime
+  paidMonths    PaidMonths[]
   receiptNumber String
   status        PaymentStatus
 
@@ -317,15 +318,15 @@ model PaymentMethod {
   @@unique([accountNumber, companyId])
 }
 
-// model PaidMonths {
-//   id         String   @id @default(cuid())
-//   monthDate  DateTime
-//   paidAmount Decimal  @db.Decimal(10, 2)
-//   payments   Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
-//   paymentId  String
-//   createdAt  DateTime @default(now())
-//   updatedAt  DateTime @updatedAt
-// }
+model PaidMonths {
+  id         String   @id @default(cuid())
+  monthDate  DateTime
+  paidAmount Decimal  @db.Decimal(10, 2)
+  payments   Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  paymentId  String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
 
 model Notification {
   id        String   @id @default(cuid())

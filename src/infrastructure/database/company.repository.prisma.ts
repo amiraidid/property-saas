@@ -1,7 +1,9 @@
-import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable } from "@nestjs/common";
 import { ICompanyRepository } from "../../modules/company/company.repository";
 import { Company } from "../../modules/company/company.entity";
 import { PrismaService } from "../../prisma/prisma.service";
+import { BadRequestError } from "../../common/errors/BadRequestError";
+import { NotFoundError } from "../../common/errors/NotFoundError";
 
 @Injectable()
 export class CompanyRepositoryPrisma implements ICompanyRepository {
@@ -11,7 +13,7 @@ export class CompanyRepositoryPrisma implements ICompanyRepository {
     async create(company: Company): Promise<Company> {
         const co = await this.prisma.company.findUnique({ where: { email: company.email } });
         if (co) {
-            throw new BadRequestException('company with this email is already exist')
+            throw new BadRequestError('company with this email is already exist')
         }
 
         const createdCompany = await this.prisma.company.create({
@@ -22,7 +24,7 @@ export class CompanyRepositoryPrisma implements ICompanyRepository {
             }
         });
         if (!createdCompany) {
-            throw new BadRequestException('failed to create')
+            throw new BadRequestError('failed to create')
         }
 
         return createdCompany;
@@ -33,7 +35,7 @@ export class CompanyRepositoryPrisma implements ICompanyRepository {
             where: { id }
         });
         if (!company) {
-            throw new BadRequestException('company not found')
+            throw new BadRequestError('company not found')
         }
 
         return company;
@@ -84,11 +86,11 @@ export class CompanyRepositoryPrisma implements ICompanyRepository {
         ]);
 
         if (!user) {
-            throw new NotFoundException('User not found');
+            throw new NotFoundError('User not found');
         }
 
         if (!company) {
-            throw new NotFoundException('Company not found');
+            throw new NotFoundError('Company not found');
         }
 
         const alreadyMember = await this.prisma.company.findFirst({
@@ -101,7 +103,7 @@ export class CompanyRepositoryPrisma implements ICompanyRepository {
         });
 
         if (alreadyMember) {
-            throw new BadRequestException('User already is a member');
+            throw new BadRequestError('User already is a member');
         }
 
         const assigned = this.prisma.company.update({
@@ -123,7 +125,7 @@ export class CompanyRepositoryPrisma implements ICompanyRepository {
     async removeUsersFromCompany(companyId: string, userId: string): Promise<Company> {
         const user = await this.prisma.user.findUnique({ where: { id: userId } });
         if (!user) {
-            throw new NotFoundException('user not found')
+            throw new NotFoundError('user not found')
         }
 
         const company = await this.findOne(companyId);
@@ -137,7 +139,7 @@ export class CompanyRepositoryPrisma implements ICompanyRepository {
         });
 
         if (!isMember) {
-            throw new BadRequestException('user does not exist in this company');
+            throw new BadRequestError('user does not exist in this company');
         }
 
         return this.prisma.company.update({

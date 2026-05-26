@@ -4,6 +4,8 @@ import { ICOMPANY_REPO } from "./company.repository";
 import { CreateCompanyDto } from "./dtos/create-company.dto";
 import { UpdateCompanyDto } from "./dtos/update-company.dto";
 import { Company } from "./company.entity";
+import { NotFoundError } from "../../common/errors/NotFoundError";
+import { BadRequestError } from "../../common/errors/BadRequestError";
 
 @Injectable()
 export class CompanyService {
@@ -22,7 +24,7 @@ export class CompanyService {
 
         const company = await this.companyRepo.create(data);
         if (!company) {
-            throw new BadRequestException('failed to create company');
+            throw new BadRequestError('failed to create company');
         }
 
         return company;
@@ -31,7 +33,7 @@ export class CompanyService {
     async findCompany(id: string): Promise<Company> {
         const company = await this.companyRepo.findOne(id);
         if (!company) {
-            throw new NotFoundException('company not found');
+            throw new NotFoundError('company not found');
         }
 
         return company
@@ -53,7 +55,7 @@ export class CompanyService {
 
         const upd = await this.companyRepo.update(company.id!, data);
         if (!upd) {
-            throw new BadRequestException('failed to update')
+            throw new BadRequestError('failed to update')
         }
 
         return upd;

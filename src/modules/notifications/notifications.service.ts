@@ -1,17 +1,19 @@
-import { ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { CreateNotificationDto } from './dto/create-notification.dto';
 import { UpdateNotificationDto } from './dto/update-notification.dto';
 import type { INotificationRepository } from './notification.repository';
 import { INOTIFICATION_REPO } from './notification.repository';
 import { User } from '../users/users.entity';
 import { Notification } from './notifications.entity';
+import { NotFoundError } from '../../common/errors/NotFoundError';
+import { ForbiddenError } from '../../common/errors/ForbiddenError';
 
 @Injectable()
 export class NotificationsService {
   constructor(@Inject(INOTIFICATION_REPO) private readonly notificationRepo: INotificationRepository) {}
   create(dto: CreateNotificationDto, current: User) {
     if (!current.companyId) {
-      throw new ForbiddenException('Forbidden Resource')
+      throw new ForbiddenError('Forbidden Resource')
     }
     const data: Notification = {
       content: dto.content,
@@ -34,7 +36,7 @@ export class NotificationsService {
 
   async update(id: string, dto: UpdateNotificationDto, current: User) {
     const notification = await this.findOne(id, current);
-    if(!notification || !notification.id) throw new NotFoundException('notification not found');
+    if(!notification || !notification.id) throw new NotFoundError('notification not found');
     const data: Notification = {
       content: dto.content || notification.content,
       type: dto.type || notification.type,
@@ -48,7 +50,7 @@ export class NotificationsService {
 
   async remove(id: string, current: User) {
     const notification = await this.findOne(id, current);
-    if(!notification || !notification.id) throw new NotFoundException('notification not found');
+    if(!notification || !notification.id) throw new NotFoundError('notification not found');
     return this.notificationRepo.remove(notification.id, current)
   }
 }

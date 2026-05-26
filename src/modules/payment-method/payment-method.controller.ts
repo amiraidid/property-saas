@@ -9,8 +9,10 @@ import { RolesGuard } from '../../common/guards/role.guard';
 import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Permissions } from '../../common/decorators/permissions.decorator';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @Controller('payment-method')
+@SkipThrottle()
 @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 export class PaymentMethodController {
   constructor(private readonly paymentMethodService: PaymentMethodService) { }

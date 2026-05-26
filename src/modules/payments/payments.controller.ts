@@ -9,8 +9,10 @@ import { Roles } from '../../common/decorators/roles.decorator';
 import { Permissions } from '../../common/decorators/permissions.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { User } from '../users/users.entity';
+import { SkipThrottle } from '@nestjs/throttler';
 
 @Controller('payments')
+@SkipThrottle()
 @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
 export class PaymantsController {
   constructor(private readonly paymantsService: PaymantsService) {}

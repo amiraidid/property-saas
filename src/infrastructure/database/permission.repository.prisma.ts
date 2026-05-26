@@ -1,11 +1,11 @@
 import {
-  BadRequestException,
   Injectable,
-  NotFoundException,
 } from '@nestjs/common';
 import { IPermissionRepository } from '../../modules/permissions/permissions.repository';
 import { Permissions } from '../../modules/permissions/permissions.types';
 import { PrismaService } from '../../prisma/prisma.service';
+import { BadRequestError } from '../../common/errors/BadRequestError';
+import { NotFoundError } from '../../common/errors/NotFoundError';
 
 @Injectable()
 export class PermissionRepositoryPrisma implements IPermissionRepository {
@@ -16,7 +16,7 @@ export class PermissionRepositoryPrisma implements IPermissionRepository {
       where: { action: permission.action },
     });
     if (prm) {
-      throw new BadRequestException('Permission already Exists');
+      throw new BadRequestError('Permission already Exists');
     }
 
     const pr = await this.prisma.permission.create({
@@ -27,7 +27,7 @@ export class PermissionRepositoryPrisma implements IPermissionRepository {
     });
 
     if (!pr) {
-      throw new BadRequestException('failed to create new permission');
+      throw new BadRequestError('failed to create new permission');
     }
 
     return pr as Permissions;
@@ -35,14 +35,14 @@ export class PermissionRepositoryPrisma implements IPermissionRepository {
 
   async createBulk(permissions: Permissions[]): Promise<{ message: string; }> {
     if (permissions.length === 0) {
-      throw new NotFoundException('Permission not found')
+      throw new NotFoundError('Permission not found')
     }
     const data = await this.prisma.permission.createMany({
       data: permissions,
     });
 
     if (!data) {
-      throw new BadRequestException('Failed to create Permissions');
+      throw new BadRequestError('Failed to create Permissions');
     }
 
     return { message: "successfully created permissions" }
@@ -53,7 +53,7 @@ export class PermissionRepositoryPrisma implements IPermissionRepository {
       where: { id },
     });
     if (!permission) {
-      throw new NotFoundException('permission not found');
+      throw new NotFoundError('permission not found');
     }
 
     return permission as Permissions;
@@ -69,7 +69,7 @@ export class PermissionRepositoryPrisma implements IPermissionRepository {
       take: pageSize,
     });
     if (permissions.length !== 0) {
-      throw new NotFoundException('no found any permissions');
+      throw new NotFoundError('no found any permissions');
     }
 
     return permissions as Permissions[];
@@ -83,14 +83,14 @@ export class PermissionRepositoryPrisma implements IPermissionRepository {
       async (tx) => {
         const role = await tx.role.findUnique({ where: { id: roleId } });
         if (!role) {
-          throw new NotFoundException('role not found');
+          throw new NotFoundError('role not found');
         }
 
         const permission = await tx.permission.findUnique({
           where: { id: permissionId },
         });
         if (!permission) {
-          throw new NotFoundException('permission not found');
+          throw new NotFoundError('permission not found');
         }
 
         const assign = await tx.rolePermission.create({
@@ -101,7 +101,7 @@ export class PermissionRepositoryPrisma implements IPermissionRepository {
         });
 
         if (!assign) {
-          throw new BadRequestException(
+          throw new BadRequestError(
             'failed to assign permission to the Role',
           );
         }
@@ -124,7 +124,7 @@ export class PermissionRepositoryPrisma implements IPermissionRepository {
     });
 
     if (!updatedPermission) {
-      throw new BadRequestException('failed to update');
+      throw new BadRequestError('failed to update');
     }
 
     return updatedPermission as Permissions;

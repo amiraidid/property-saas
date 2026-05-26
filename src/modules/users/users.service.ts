@@ -1,14 +1,10 @@
-import {
-  BadRequestException,
-  Inject,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import {Inject, Injectable } from '@nestjs/common';
 import { CreateUserDto } from './dtos/create-user.dto';
 import { UpdateUserDto } from './dtos/update-user.dto';
-import { PrismaService } from '../../prisma/prisma.service';
 import { IUSER_REPOSITORY, type IUserRepository } from './users.repository';
 import { User } from './users.entity';
+import { BadRequestError } from '../../common/errors/BadRequestError';
+import { NotFoundError } from '../../common/errors/NotFoundError';
 
 @Injectable()
 export class UsersService {
@@ -30,7 +26,7 @@ export class UsersService {
   async findOne(id: string) {
     const u = await this.repo.findOne(id);
     if (!u) {
-      throw new NotFoundException('user not found');
+      throw new NotFoundError('user not found');
     }
 
     return u;
@@ -47,7 +43,7 @@ export class UsersService {
   async update(id: string, dto: UpdateUserDto, currentId: string) {
     const user = await this.findOne(id);
     if (!user || !user.id) {
-      throw new NotFoundException('user not found')
+      throw new NotFoundError('user not found')
     }
 
     const data: User = {
@@ -62,7 +58,7 @@ export class UsersService {
     const update_user = await this.repo.update(user.id, data, currentId);
 
     if (!update_user) {
-      throw new BadRequestException('Failed to update this user');
+      throw new BadRequestError('Failed to update this user');
     }
 
     return update_user;
@@ -72,7 +68,7 @@ export class UsersService {
     const user = await this.findOne(id);
 
     if (!user || !user.id) {
-      throw new NotFoundException('user not found')
+      throw new NotFoundError('user not found')
     }
 
     const u = {
@@ -89,13 +85,13 @@ export class UsersService {
     const user = await this.findOne(id);
     
     if (!user || !user.id) {
-      throw new NotFoundException('user not found')
+      throw new NotFoundError('user not found')
     }
 
     const remove_user = await this.repo.remove(user.id, currentId);
 
     if (!remove_user) {
-      throw new BadRequestException('Failed to update this user');
+      throw new BadRequestError('Failed to update this user');
     }
 
     return { message: 'successfully removed', remove_user };
