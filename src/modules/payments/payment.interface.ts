@@ -6,3 +6,10 @@ export interface PaymentMonth {
     createdAt?: Date;
     updatedAt?: Date;
 }
+
+export type PdfJobData = {
+    templateName: string,
+    fileName: string,
+    paymentId: string,
+    pdfData: any,
+}

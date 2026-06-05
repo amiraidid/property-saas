@@ -13,13 +13,13 @@ export class UsersService {
     private readonly repo: IUserRepository,
   ) {}
 
-  async create(data: CreateUserDto, currentId: string) {
+  async create(data: CreateUserDto, current: User) {
     const { name, email, password, companyId, roleId } = data;
     const usname = name.split(' ')[0] + Math.floor(Math.random() * 1000);
 
     const u:User = { name, username: usname, email, password, companyId, roleId};
 
-    const user = await this.repo.create(u, currentId);
+    const user = await this.repo.create(u, current);
     return user;
   }
 
@@ -36,11 +36,11 @@ export class UsersService {
     return this.repo.findByEmail(email);
   }
 
-  findAll(page: string, limit: string, currentId: string) {
-    return this.repo.findAll(page, limit, currentId);
+  findAll(page: string, limit: string, current: User) {
+    return this.repo.findAll(page, limit, current);
   }
 
-  async update(id: string, dto: UpdateUserDto, currentId: string) {
+  async update(id: string, dto: UpdateUserDto, current: User) {
     const user = await this.findOne(id);
     if (!user || !user.id) {
       throw new NotFoundError('user not found')
@@ -55,13 +55,21 @@ export class UsersService {
       roleId: user.roleId,
     };
     
-    const update_user = await this.repo.update(user.id, data, currentId);
+    const update_user = await this.repo.update(user.id, data, current);
 
     if (!update_user) {
       throw new BadRequestError('Failed to update this user');
     }
 
     return update_user;
+  }
+
+  async removeRefreshTokes(userId: string) {
+    const user = await this.findOne(userId);
+    if (!user || !user.id) {
+      throw new NotFoundError('user not found')
+    }
+    return this.repo.updateRefreshToken(user.id, '');
   }
 
   async refresh(id: string, dto: string) {
@@ -79,16 +87,14 @@ export class UsersService {
     return this.repo.updateRefreshToken(user.id, u.refreshToken);
   }
 
-  async whoami() {}
-
-  async remove(id: string, currentId: string) {
+  async remove(id: string, current: User) {
     const user = await this.findOne(id);
     
     if (!user || !user.id) {
       throw new NotFoundError('user not found')
     }
 
-    const remove_user = await this.repo.remove(user.id, currentId);
+    const remove_user = await this.repo.remove(user.id, current);
 
     if (!remove_user) {
       throw new BadRequestError('Failed to update this user');

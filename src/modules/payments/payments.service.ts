@@ -8,6 +8,7 @@ import { Payment } from './payments.entity';
 import { InvoiceService } from '../invoice/invoice.service';
 import { NotFoundError } from '../../common/errors/NotFoundError';
 import { BadRequestError } from '../../common/errors/BadRequestError';
+import { PaymentStatus } from './payments.enum';
 
 @Injectable()
 export class PaymantsService {
@@ -22,7 +23,7 @@ export class PaymantsService {
     if (!invoice || !invoice.id) throw new NotFoundError('Invoice not found');
     if (!invoice.tenantId || !invoice.leaseId) throw new NotFoundError('Invoice doesn\'t have Tenant or Lease ids');
 
-    const receipt = `reciept-#${Math.floor(Math.random() * 999)}`;
+    const receipt = `reciept-#${Math.floor(Math.random() * 9999)}`;
 
     if (dto.amount <= 0) {
       throw new BadRequestError('the amount is not sufficient')
@@ -32,10 +33,9 @@ export class PaymantsService {
       amount: dto.amount,
       dueDate: invoice.dueDate,
       leaseId: invoice.leaseId,
-      // paidMonth: new Date(dto.paidMonth),
       paymentMethodId: dto.paymentMethodId,
       receiptNumber: receipt,
-      status: dto.status,
+      status: PaymentStatus.COMPLETED,
       tenantId: invoice.tenantId,
       companyId: current.companyId,
       invoiceId: dto.invoiceId
@@ -55,9 +55,8 @@ export class PaymantsService {
         amount: dto.amount,
         dueDate: invoice.dueDate,
         leaseId: invoice.leaseId,
-        // paidMonth: new Date(dto.paidMonth),
         paymentMethodId: dto.paymentMethodId,
-        status: dto.status,
+        status: PaymentStatus.COMPLETED,
         receiptNumber: `reciept-#${Math.floor(Math.random() * 999)}`,
         tenantId: invoice.tenantId,
         companyId: current.companyId,
@@ -100,5 +99,17 @@ export class PaymantsService {
     if (!payment || !payment.id) throw new NotFoundError('payment not found');
 
     return this.paymentRepo.remove(payment.id, current)
+  }
+
+  async generatePaymentFile(paymentId: string, current: User) {
+    return this.paymentRepo.generatePaymentReceiptFile(paymentId, current)
+  }
+
+  async uploadFile(paymentId: string, file: Express.Multer.File, current: User) {
+    return this.paymentRepo.uploadSignedPaymentReceiptFile(paymentId, file, current)
+  }
+
+  async removePaymentFile(receiptId: string, current: User) {
+    return this.paymentRepo.removePaymentReceiptFile(receiptId, current);
   }
 }

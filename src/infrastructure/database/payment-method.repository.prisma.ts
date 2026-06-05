@@ -24,6 +24,10 @@ export class PaymentMethodRepositoryPrisma implements IPaymentMethodRepository {
                 throw new NotFoundError('account not found');
             }
 
+            if (account.companyId !== current.companyId || paymentMethod.companyId !== current.companyId) {
+                throw new ForbiddenError('Forbidden Resource');
+            }
+
             const data = await tx.paymentMethod.findUnique({
                 where: {
                     accountNumber_companyId: {
@@ -51,6 +55,19 @@ export class PaymentMethodRepositoryPrisma implements IPaymentMethodRepository {
             throw new ForbiddenError('Forbidden Resource')
         }
 
+        const accountIds = [...new Set(paymentMethod.map(pm => pm.accountId))];
+        const ownedAccounts = await this.prisma.account.findMany({
+            where: {
+                id: { in: accountIds },
+                companyId: current.companyId,
+            },
+            select: { id: true }
+        });
+
+        if (ownedAccounts.length !== accountIds.length) {
+            throw new ForbiddenError('One or more payment method accounts are invalid for this company');
+        }
+
         await this.prisma.paymentMethod.createMany({
             data: paymentMethod.map(pm => ({
                 ...pm,
@@ -62,13 +79,17 @@ export class PaymentMethodRepositoryPrisma implements IPaymentMethodRepository {
     }
 
     async findOne(id: string, current: User): Promise<PaymentMethod> {
-        if (!current.companyId) {
-            throw new ForbiddenError('Forbidden Resource')
-        }
-
+        
         const paymentMethod = await this.prisma.paymentMethod.findUnique({
             where: { id },
         });
+        if (paymentMethod?.companyId !== current.companyId) {
+            throw new ForbiddenError('Forbidden Resource')
+        }
+
+        if (!paymentMethod || !paymentMethod.id) {
+            throw new NotFoundError('payment method not found');
+        }
 
         return paymentMethod as PaymentMethod;
     }
@@ -103,8 +124,8 @@ export class PaymentMethodRepositoryPrisma implements IPaymentMethodRepository {
             where: { id, companyId: current.companyId }
         });
 
-        if (pm?.companyId !== current.companyId) {
-            throw new ForbiddenError("Forbidden Resource")
+        if (!pm || !pm.id) {
+            throw new NotFoundError('payment method not found');
         }
 
         const updatedPaymentMethod = await this.prisma.paymentMethod.update({
@@ -123,8 +144,8 @@ export class PaymentMethodRepositoryPrisma implements IPaymentMethodRepository {
             where: { id, companyId: current.companyId }
         });
 
-        if (pm?.companyId !== current.companyId) {
-            throw new ForbiddenError("Forbidden Resource")
+        if (!pm || !pm.id) {
+            throw new NotFoundError('payment method not found');
         }
 
         await this.prisma.paymentMethod.delete({

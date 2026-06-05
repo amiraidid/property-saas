@@ -1,25 +1,24 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  NotFoundException,
-} from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { IUserRepository } from '../../modules/users/users.repository';
 import { User } from '../../modules/users/users.entity';
 import { PrismaService } from '../../prisma/prisma.service';
 import { BadRequestError } from '../../common/errors/BadRequestError';
 import { ForbiddenError } from '../../common/errors/ForbiddenError';
 import { NotFoundError } from '../../common/errors/NotFoundError';
+import { RedisService } from '../services/redis/redis.service';
 
 @Injectable()
 export class UsersRepositoryPrisma implements IUserRepository {
-  constructor(private readonly prisma: PrismaService) { }
+  constructor(
+    private readonly prisma: PrismaService,
+    private redisService: RedisService
+  ) { }
 
-  async create(user: User, currentId: string): Promise<User> {
+  async create(user: User, current: User): Promise<User> {
     const createdUser = await this.prisma.$transaction(async (tx) => {
 
-      const current = await tx.user.findUnique({
-        where: { id: currentId },
+      const c = await tx.user.findUnique({
+        where: { id: current.id },
         include: { role: true, company: true }
       });
 
@@ -28,11 +27,11 @@ export class UsersRepositoryPrisma implements IUserRepository {
 
       const role = await tx.role.findFirst({ where: { name: 'USER' } })
 
-      if (!current?.companyId && current?.role?.name !== 'SUPER_ADMIN') {
+      if (!c?.companyId && c?.role?.name !== 'SUPER_ADMIN') {
         throw new ForbiddenError('current user has no company')
       }
 
-      if (current.role?.name === 'SUPER_ADMIN') {
+      if (c.role?.name === 'SUPER_ADMIN') {
         if (!user.companyId) {
           throw new BadRequestError("Provide a company Id")
         } else {
@@ -60,6 +59,12 @@ export class UsersRepositoryPrisma implements IUserRepository {
   }
 
   async findOne(id: string): Promise<User> {
+    const cacheKey = `user-${id}`;
+    const cachedUser = await this.redisService.get(cacheKey)
+    if (cachedUser) {
+      return JSON.parse(cachedUser) as User;
+    }
+
     const user = await this.prisma.user.findUnique({
       where: { id },
       include: { role: true },
@@ -67,7 +72,7 @@ export class UsersRepositoryPrisma implements IUserRepository {
     if (!user) {
       throw new NotFoundError('user not found');
     }
-
+    await this.redisService.set(cacheKey, JSON.stringify(user), 6000)
     return {
       ...user,
     } as unknown as User;
@@ -87,10 +92,12 @@ export class UsersRepositoryPrisma implements IUserRepository {
     } as unknown as User;
   }
 
-  async findAll(page: string, limit: string, currentId: string):
+  async findAll(page: string, limit: string, current: User):
     Promise<{ data: User[], total: number; page: number; limit: number }> {
+    
 
-    const user = await this.prisma.user.findUnique({ where: { id: currentId }, include: { role: true } });
+
+    const user = await this.prisma.user.findUnique({ where: { id: current.id }, include: { role: true } });
     if (!user) throw new NotFoundError('user not found');
     if (!user.companyId || user.role?.name !== 'SUPER_ADMIN') {
       throw new ForbiddenError("sorry, you don\\'t have the permisssion to access this resource")
@@ -123,13 +130,19 @@ export class UsersRepositoryPrisma implements IUserRepository {
     }
   }
 
-  async update(id: string, user: User, currentId: string): Promise<User> {
+  async update(id: string, user: User, current: User): Promise<User> {
 
-    const current = await this.prisma.user.findUnique({ where: { id: currentId }, include: { role: true } });
-    if (!current) throw new NotFoundError('user not found');
-
-    if (!current.companyId || current.role?.name !== 'SUPER_ADMIN') throw new ForbiddenError("sorry, you don\\'t have the permisssion to access this resource")
-
+    const u = await this.prisma.user.findUnique({ where: { id }, include: { role: true } });
+    if (!u) throw new NotFoundError('user not found');
+    const role = await this.prisma.role.findUnique({ where: { id: current.roleId } });
+    const isSuperAdmin = role?.name === 'SUPER_ADMIN';
+    const isAdminSameCompany =
+      role?.name === 'ADMIN' && current.companyId === u.companyId;
+    const isUserItSelf = u.id === current.id;
+    
+    if (!isSuperAdmin || !isAdminSameCompany || !isUserItSelf) {
+      throw new BadRequestError('Not allowed to update this user');
+    }
 
     const update_user = await this.prisma.user.update({
       where: { id, companyId: current.companyId },
@@ -167,17 +180,17 @@ export class UsersRepositoryPrisma implements IUserRepository {
     return u as unknown as User;
   }
 
-  async remove(id: string, currentId: string): Promise<{ message: string; user: User }> {
+  async remove(id: string, current: User): Promise<{ message: string; user: User }> {
 
-    const current = await this.prisma.user.findUnique({ where: { id: currentId }, include: { role: true } });
-    if (!current) throw new NotFoundError('user not found');
-    if (!current.companyId || current.role?.name !== 'SUPER_ADMIN') {
+    const cu = await this.prisma.user.findUnique({ where: { id: current.id }, include: { role: true } });
+    if (!cu) throw new NotFoundError('user not found');
+    if (!cu.companyId || cu.role?.name !== 'SUPER_ADMIN') {
       throw new ForbiddenError("sorry, you don\\'t have the permisssion to access this resource")
     }
 
     const user = await this.findOne(id);
 
-    const remove_user = await this.prisma.user.delete({ where: { id, companyId: current.companyId } });
+    const remove_user = await this.prisma.user.delete({ where: { id, companyId: cu.companyId } });
     if (!remove_user) {
       throw new BadRequestError('Failed to update this user');
     }

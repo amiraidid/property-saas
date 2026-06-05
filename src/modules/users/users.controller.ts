@@ -27,6 +27,7 @@ import { PermissionsGuard } from '../../common/guards/permissions.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Permissions } from '../../common/decorators/permissions.decorator';
 import type { User } from './users.entity';
+import { ThrottlerGuard } from '@nestjs/throttler';
 
 @Controller('auth/users')
 @Serialize(UserDto)
@@ -42,11 +43,12 @@ export class UsersController {
   @Permissions('USER:CREATE')
   createUser(@Body() body: CreateUserDto, @CurrentUser() user: User) {
     if (!user.id) return 'user id not found';
-    return this.authService.signup(body, user.id);
+    return this.authService.signup(body, user);
   }
 
   @Post('/signin')
   @HttpCode(200)
+  @UseGuards(ThrottlerGuard)
   async loginUser(
     @Body() body: SignInUserDto,
     @Res({ passthrough: true }) res: Response,
@@ -54,14 +56,21 @@ export class UsersController {
     return await this.authService.signIn(body, res);
   }
 
+  @Get('/whoami')
+  @UseGuards(JwtAuthGuard)
+  async whoami(@CurrentUser() user: User,) {
+    return user
+  }
+
   @Post('/signout')
+  @UseGuards(JwtAuthGuard)
   @HttpCode(200)
   async signout(
     @CurrentUser() user: User,
     @Res({ passthrough: true }) res: Response,
   ) {
     if (!user || !user.id) {
-      return { message: 'Login first' }
+      return { message: 'Login first' };
     }
     return await this.authService.signout(user.id, res);
   }
@@ -79,7 +88,7 @@ export class UsersController {
   @Get('/:id')
   @UseGuards(JwtAuthGuard, RolesGuard, PermissionsGuard)
   @Permissions('USER:READ')
-  @Roles('SUPER_ADMIN','ADMIN', 'USER')
+  @Roles('SUPER_ADMIN','ADMIN')
   async findUser(@Param('id') id: string) {
     return this.usersService.findOne(id);
   }
@@ -94,7 +103,7 @@ export class UsersController {
     @CurrentUser() user: User
   ) {
     if(!user.id) return 'user id not found'
-    return this.usersService.findAll(page, limit, user.id);
+    return this.usersService.findAll(page, limit, user);
   }
 
   @Put('/:id')
@@ -107,7 +116,7 @@ export class UsersController {
     @CurrentUser() user: User
   ) {
     if(!user.id) return 'user id not found';
-    return this.usersService.update(id, body, user.id);
+    return this.usersService.update(id, body, user);
   }
 
   @Delete('/:id')
@@ -116,6 +125,6 @@ export class UsersController {
   @Permissions('USER:DELETE')
   async removeUser(@Param('id') id: string, @CurrentUser() user: User) {
     if(!user.id) return 'user id not found'
-    return this.usersService.remove(id, user.id);
+    return this.usersService.remove(id, user);
   }
 }

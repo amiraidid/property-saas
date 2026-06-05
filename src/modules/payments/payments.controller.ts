@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards, Query, UseInterceptors, UploadedFile } from '@nestjs/common';
 import { PaymantsService } from './payments.service';
 import { CreatePaymantDto } from './dto/create-paymant.dto';
 import { UpdatePaymantDto } from './dto/update-paymant.dto';
@@ -10,6 +10,7 @@ import { Permissions } from '../../common/decorators/permissions.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import type { User } from '../users/users.entity';
 import { SkipThrottle } from '@nestjs/throttler';
+import { FileInterceptor } from '@nestjs/platform-express';
 
 @Controller('payments')
 @SkipThrottle()
@@ -61,5 +62,27 @@ export class PaymantsController {
   @Permissions('PAYMENT:DELETE')
   remove(@Param('id') id: string, @CurrentUser() current: User) {
     return this.paymantsService.remove(id, current);
+  }
+
+  @Post(':id/generate-receipt')
+  @Roles('ADMIN', 'USER')
+  @Permissions('PAYMENT:CREATE')
+  generateReceiptFile(@Param('id') id: string, @CurrentUser() current: User) {
+    return this.paymantsService.generatePaymentFile(id, current);
+  }
+
+  @Post(':id/upload-receipt')
+  @Roles('ADMIN', 'USER')
+  @Permissions('PAYMENT:CREATE')
+  @UseInterceptors(FileInterceptor('file'))
+  uploadReceiptFile(@Param('id') id: string, @UploadedFile() file: Express.Multer.File, @CurrentUser() current: User) {
+    return this.paymantsService.uploadFile(id, file, current);
+  }
+
+  @Post(':id/remove-receipt')
+  @Roles('ADMIN', 'USER')
+  @Permissions('PAYMENT:READ', 'PAYMENT:CREATE')
+  removeReceiptFile(@Param('id') id: string, @CurrentUser() current: User) {
+    return this.paymantsService.removePaymentFile(id, current);
   }
 }

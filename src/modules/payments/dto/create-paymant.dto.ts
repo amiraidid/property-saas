@@ -7,10 +7,6 @@ export class CreatePaymantDto {
     @IsNotEmpty()
     amount: number;
 
-    @IsDateString()
-    @IsNotEmpty()
-    paidDate: Date;
-
     @IsString()
     @IsNotEmpty()
     paymentMethodId: string;
@@ -19,12 +15,12 @@ export class CreatePaymantDto {
     @IsNotEmpty()
     invoiceId: string;
 
-    @IsDateString()
-    @IsNotEmpty()
-    paidMonth: Date;
+    // @IsDateString()
+    // @IsNotEmpty()
+    // paidMonth: Date;
 
-    @IsEnum(PaymentStatus)
-    status: PaymentStatus;
+    // @IsEnum(PaymentStatus)
+    // status: PaymentStatus;
 
     // @IsDateString()
     // @IsOptional()

@@ -11,6 +11,15 @@ import { CloudinaryService } from "../services/cloudinary/cloudinary.service";
 import { BadRequestError } from "../../common/errors/BadRequestError";
 import { ForbiddenError } from "../../common/errors/ForbiddenError";
 import { NotFoundError } from "../../common/errors/NotFoundError";
+import { InjectQueue } from "@nestjs/bullmq";
+import { Queue } from "bullmq";
+
+type PdfJobData = {
+    templateName: string;
+    fileName: string;
+    invoiceId: string;
+    pdfData: ReturnType<InvoiceRepositoryPrisma['pdf']>;
+};
 
 @Injectable()
 export class InvoiceRepositoryPrisma implements INvoiceRepository {
@@ -18,6 +27,7 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
         private readonly prisma: PrismaService,
         private readonly pdfService: PdfService,
         private readonly cloudinaryService: CloudinaryService,
+        @InjectQueue('invoice') private queue: Queue
     ) { }
 
     async create(invoice: Invoice, current: User): Promise<Invoice> {
@@ -33,7 +43,7 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
             if (lease && lease.status === LeaseStatus.PENDING || lease && lease.status == LeaseStatus.DRAFT) {
                 throw new BadRequestError('This Lease haven\'t Started Yet, or still waiting to be approved')
             }
-            
+
             for (const item of invoice.items) {
                 if (item.type === InvoiceType.RENT) {
                     if (!tenant || !lease) {
@@ -94,28 +104,35 @@ export class InvoiceRepositoryPrisma implements INvoiceRepository {
                 createdInvoice.tenant.firstName + ' ' + createdInvoice.tenant.middleName,
         }
         const pdfData = this.pdf(createdInvoice.crtInv, tnant, createdInvoice.lease);
+        const jobData: PdfJobData = {
+            templateName: 'invoice-doc.ejs',
+            fileName: `invoice-${createdInvoice.crtInv.invoiceNumber}`,
+            invoiceId: createdInvoice.crtInv.id,
+            pdfData,
+        };
 
-        const pdf = await this.pdfService.generatePdf(pdfData, 'invoice-doc.ejs');
-        if (!pdf) {
-            throw new BadRequestError('failed to generate lease document pdf')
-        }
+        // const pdf = await this.pdfService.generatePdf(pdfData, 'invoice-doc.ejs');
+        // if (!pdf) {
+        //     throw new BadRequestError('failed to generate lease document pdf')
+        // }
 
-        const fileName = `invoice_document-${Date.now().toString()}`
-        const upload = await this.cloudinaryService.uploadBuffer(pdf, fileName);
-        if (!upload) {
-            throw new BadRequestError('failed to upload Lease Document');
-        }
+        // const fileName = `invoice_document-${Date.now().toString()}`
+        // const upload = await this.cloudinaryService.uploadBuffer(pdf, fileName);
+        // if (!upload) {
+        //     throw new BadRequestError('failed to upload Lease Document');
+        // }
 
-        await this.prisma.invoiceFile.create({
-            data: {
-                fileUrl: upload.secure_url,
-                filePublicId: upload.public_id,
-                version: upload.version,
-                invoiceId: createdInvoice.crtInv.id
-            }
-        });
+        await this.queue.add('generate-invoice', jobData)
 
-
+        // await this.prisma.invoiceFile.create({
+        //     data: {
+        //         fileUrl: upload.secure_url,
+        //         filePublicId: upload.public_id,
+        //         version: upload.version,
+        //         invoiceId: createdInvoice.crtInv.id
+        //     }
+        // });
+        
         return createdInvoice.crtInv as unknown as Invoice;
     }
 

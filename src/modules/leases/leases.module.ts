@@ -8,13 +8,22 @@ import { CloudinaryModule } from '../../infrastructure/services/cloudinary/cloud
 import { PdfModule } from '../../infrastructure/services/pdf/pdf.module';
 import { LeaseCreatedEvent } from '../notifications/events/lease-created.event';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { BullModule } from '@nestjs/bullmq';
+import { LeaseProcessor } from './lease.processor';
 
 @Module({
-  imports: [PrismaModule, CloudinaryModule, PdfModule, NotificationsModule],
+  imports: [
+    PrismaModule, 
+    CloudinaryModule, 
+    PdfModule, 
+    NotificationsModule, 
+    BullModule.registerQueue({ name: 'lease'}),
+  ],
   controllers: [LeasesController],
   providers: [
     LeasesService,
     LeaseCreatedEvent,
+    LeaseProcessor,
     {
       provide: ILEASES_REPO,
       useClass: LeasesRepositoryPrisma

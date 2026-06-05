@@ -12,6 +12,7 @@ import { JwtStrategy } from '../../common/strategies/jwt.strategy';
 import { LocalStrategy } from '../../common/strategies/local.strategy';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard } from '@nestjs/throttler';
+import { RedisModule } from '../../infrastructure/services/redis/redis.module';
 
 @Module({
   imports: [PrismaModule, PassportModule],
@@ -26,10 +27,10 @@ import { ThrottlerGuard } from '@nestjs/throttler';
       provide: IUSER_REPOSITORY,
       useClass: UsersRepositoryPrisma,
     },
-    {
-      provide: APP_GUARD,
-      useClass: ThrottlerGuard
-    },
+    // {
+    //   provide: APP_GUARD,
+    //   useClass: ThrottlerGuard
+    // }, if this the rate limiting will be applied to all routes of this module
 
   ],
   exports: [UsersService, AuthService],

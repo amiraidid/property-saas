@@ -1,13 +1,13 @@
 import { User } from './users.entity';
 
 export interface IUserRepository {
-  create(user: User, currentId: string): Promise<User>;
+  create(user: User, current: User): Promise<User>;
   findOne(id: string): Promise<User>;
-  findAll(page: string, limit: string, currentId: string): Promise<{ data: User[], total: number; page: number; limit: number }>;
+  findAll(page: string, limit: string, current: User): Promise<{ data: User[], total: number; page: number; limit: number }>;
   findByEmail(email: string): Promise<User>;
-  update(id: string, user: User, currentId: string): Promise<User>;
+  update(id: string, user: User, current: User): Promise<User>;
   updateRefreshToken(id: string, token: string): Promise<User>;
-  remove(id: string, currentId: string): Promise<{ message: string; user: User }>;
+  remove(id: string, current: User): Promise<{ message: string; user: User }>;
 }
 
 export const IUSER_REPOSITORY = Symbol('IUSER_REPOSITORY');

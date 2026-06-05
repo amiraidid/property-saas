@@ -1,6 +1,8 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import appConfig from './config/app.config';
+import redisConfig from './config/redis.config';
+import bullmqConfig from './config/bullmq.config';
 import databaseConfig from './config/database.config';
 import jwtConfig from './config/jwt.config';
 import cloudinaryConfig from './config/cloudinary.config';
@@ -31,12 +33,15 @@ import { AccountsModule } from './modules/accounts/accounts.module';
 import { AppLogger } from './common/logging/logger';
 import { LoggerModule } from 'nestjs-pino';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { BullModule } from '@nestjs/bullmq';
+import { RedisModule } from './infrastructure/services/redis/redis.module';
+import { AppController } from './app.controller';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      load: [appConfig, databaseConfig, jwtConfig, cloudinaryConfig],
+      load: [appConfig, databaseConfig, jwtConfig, cloudinaryConfig, redisConfig, bullmqConfig],
       validationSchema: envValidationSchema,
     }),
     JwtModule.register({
@@ -47,13 +52,25 @@ import { ThrottlerModule } from '@nestjs/throttler';
     }),
 
     EventEmitterModule.forRoot(),
+
     ThrottlerModule.forRoot({
-      throttlers:[
+      throttlers: [
         {
           ttl: 60000,
           limit: 5
         }
       ]
+    }),
+
+    BullModule.forRootAsync({
+      imports: [ConfigModule],
+      useFactory: async (configService: ConfigService) => ({
+        connection: {
+          host: configService.get<string>('bull.host'),
+          port: configService.get<number>('bull.port')
+        }
+      }),
+      inject: [ConfigService]
     }),
 
     LoggerModule.forRoot({
@@ -108,7 +125,9 @@ import { ThrottlerModule } from '@nestjs/throttler';
     EntriesModule,
     InvoiceModule,
     AccountsModule,
+    RedisModule,
   ],
+  controllers: [AppController],
   providers: [
     AppLogger
   ],

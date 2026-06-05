@@ -12,6 +12,15 @@ import { EventEmitter2 } from "@nestjs/event-emitter";
 import { BadRequestError } from "../../common/errors/BadRequestError";
 import { ForbiddenError } from "../../common/errors/ForbiddenError";
 import { NotFoundError } from "../../common/errors/NotFoundError";
+import { InjectQueue } from "@nestjs/bullmq";
+import { Queue } from "bullmq";
+
+type PdfJobData = {
+    templateName: string;
+    fileName: string;
+    leaseId: string;
+    pdfData: any;
+};
 
 @Injectable()
 export class LeasesRepositoryPrisma implements ILeasesRepository {
@@ -19,7 +28,8 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
         private readonly prisma: PrismaService,
         private readonly cloudinary: CloudinaryService,
         private readonly pdfService: PdfService,
-        private eventEmitter: EventEmitter2
+        private eventEmitter: EventEmitter2,
+        @InjectQueue('lease') private queue: Queue
     ) { }
 
     async create(lease: Lease, current: User): Promise<Lease> {
@@ -73,57 +83,41 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
             return { crt, tenant, unit }
         });
 
-        const pdfData: PdfData = {
-            companyName: leaseContext.unit.company.name,
-            companyEmail: leaseContext.unit.company.email,
-            companyPhone: leaseContext.unit.company.phone,
-            companyAddress: leaseContext.unit.company.address || "",
-            companyCity: leaseContext.unit.company.city || "",
-            companyCountry: leaseContext.unit.company.country || "",
+        const data = this.PdfData(leaseContext);
 
-            leaseStartDate: leaseContext.crt.startDate,
-            leaseEndDate: leaseContext.crt.endDate,
-            leaseStatus: leaseContext.crt.status as LeaseStatus,
-            leaseCreatedAt: leaseContext.crt.createdAt,
-            leaseUpdatedAt: leaseContext.crt.updatedAt,
+        // const pdf = await this.pdfService.generatePdf(data, 'lease-doc.ejs');
+        // if (!pdf) {
+        //     throw new BadRequestError('failed to generate lease document pdf')
+        // }
 
-            tenantFirstName: leaseContext.tenant.firstName,
-            tenantMiddleName: leaseContext.tenant.middleName,
-            tenantLastName: leaseContext.tenant.lastName,
-            tenantEmail: leaseContext.tenant.email || "",
-            tenantPhone: leaseContext.tenant.phone,
-            tenantAddress: leaseContext.tenant.address,
-            tenantCity: leaseContext.tenant.city,
-            tenantNationality: leaseContext.tenant.country,
+        // const fileName = `Lease_doc-${Date.now().toString()}`
+        // const upload = await this.cloudinary.uploadBuffer(pdf, fileName);
+        // if (!upload) {
+        //     throw new BadRequestError('failed to upload Lease Document');
+        // }
 
-            unitUnitNumber: leaseContext.unit.unitNumber,
-            unitDeposit: leaseContext.unit.deposit as any,
-            unitRentAmount: leaseContext.unit.rentAmount as any,
-            Unittype: leaseContext.unit.type as UnitType,
-        }
+        // await this.prisma.leaseFile.create({
+        //     data: {
+        //         fileUrl: upload.secure_url,
+        //         filePublicId: upload.public_id,
+        //         leaseId: leaseContext.crt.id,
+        //         version: upload.version,
+        //         type: LeaseFileType.GENERATED,
+        //         status: LeaseFileStatus.DRAFT,
+        //     }
+        // });
 
-        const pdf = await this.pdfService.generatePdf(pdfData, 'lease-doc.ejs');
-        if (!pdf) {
-            throw new BadRequestError('failed to generate lease document pdf')
-        }
+        const jobData: PdfJobData = {
+            templateName: 'lease-doc.ejs',
+            fileName: `Lease_doc-${Date.now().toString()}`,
+            leaseId: leaseContext.crt.id ?? null,
+            pdfData: data,
+        };
 
-        const fileName = `Lease_doc-${Date.now().toString()}`
-        const upload = await this.cloudinary.uploadBuffer(pdf, fileName);
-        if (!upload) {
-            throw new BadRequestError('failed to upload Lease Document');
-        }
-
-        await this.prisma.leaseFile.create({
-            data: {
-                fileUrl: upload.secure_url,
-                filePublicId: upload.public_id,
-                leaseId: leaseContext.crt.id,
-                version: upload.version,
-                type: LeaseFileType.GENERATED,
-                status: LeaseFileStatus.DRAFT,
-            }
-        });
-
+        // const start = performance.now()
+        // const end = performance.now()
+        // console.log(`Execution time: ${end - start} milliseconds`);
+        await this.queue.add('generate-lease', jobData);
         const companyAdmins = await this.prisma.user.findMany({
             where: { companyId: lease.companyId, role: { name: 'ADMIN' } }
         });
@@ -132,7 +126,7 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
             throw new NotFoundError('Not found any admins for the company')
         }
 
-        for(const admin of companyAdmins) {
+        for (const admin of companyAdmins) {
             this.eventEmitter.emit('lease.created', {
                 current,
                 content: `A Lease is been created for the ${leaseContext.tenant.firstName} ${leaseContext.tenant.middleName} \
@@ -184,7 +178,7 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
                     comment: data.comment,
                 }
             });
-            
+
         });
 
         const companyAdmins = await this.prisma.user.findMany({
@@ -195,7 +189,7 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
             throw new NotFoundError('Not found any admins for the company')
         }
 
-        for(const admin of companyAdmins) {
+        for (const admin of companyAdmins) {
             this.eventEmitter.emit('lease.approve', {
                 current,
                 content: `A Lease is with this ID=${approvedLease.id} is been Approve`,
@@ -327,7 +321,7 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
             where: { companyId: lease.companyId, role: { name: 'ADMIN' } }
         })
 
-        for(const admin of companyAdmins) {
+        for (const admin of companyAdmins) {
             this.eventEmitter.emit('lease.updated', {
                 current,
                 content: `A Lease is with this ID=${updatedLease.id} is been updated`,
@@ -343,7 +337,7 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
 
     async remove(id: string, current: User): Promise<{ message: string; }> {
         await this.prisma.$transaction(async (tx) => {
-            const lease = await tx.lease.findUnique({ where: { id },include: { leaseFiles: true } });
+            const lease = await tx.lease.findUnique({ where: { id }, include: { leaseFiles: true } });
             if (!lease || !lease.id) throw new NotFoundError('lease not found');
 
             if (current.companyId !== lease.companyId) {
@@ -358,7 +352,7 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
             });
 
             // delete the leaseFiles,
-            for(const file of lease.leaseFiles){
+            for (const file of lease.leaseFiles) {
                 await this.cloudinary.deleteFile(file.filePublicId)
             }
 
@@ -420,5 +414,38 @@ export class LeasesRepositoryPrisma implements ILeasesRepository {
 
         return { message: "successfully removed" }
 
+    }
+
+    private PdfData(leaseContext: any) {
+        const pdfData: PdfData = {
+            companyName: leaseContext.unit.company.name,
+            companyEmail: leaseContext.unit.company.email,
+            companyPhone: leaseContext.unit.company.phone,
+            companyAddress: leaseContext.unit.company.address || "",
+            companyCity: leaseContext.unit.company.city || "",
+            companyCountry: leaseContext.unit.company.country || "",
+
+            leaseStartDate: leaseContext.crt.startDate,
+            leaseEndDate: leaseContext.crt.endDate,
+            leaseStatus: leaseContext.crt.status as LeaseStatus,
+            leaseCreatedAt: leaseContext.crt.createdAt,
+            leaseUpdatedAt: leaseContext.crt.updatedAt,
+
+            tenantFirstName: leaseContext.tenant.firstName,
+            tenantMiddleName: leaseContext.tenant.middleName,
+            tenantLastName: leaseContext.tenant.lastName,
+            tenantEmail: leaseContext.tenant.email || "",
+            tenantPhone: leaseContext.tenant.phone,
+            tenantAddress: leaseContext.tenant.address,
+            tenantCity: leaseContext.tenant.city,
+            tenantNationality: leaseContext.tenant.country,
+
+            unitUnitNumber: leaseContext.unit.unitNumber,
+            unitDeposit: leaseContext.unit.deposit as any,
+            unitRentAmount: leaseContext.unit.rentAmount as any,
+            Unittype: leaseContext.unit.type as UnitType,
+        }
+
+        return pdfData;
     }
 }

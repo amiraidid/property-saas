@@ -11,5 +11,9 @@ export const envValidationSchema = Joi.object({
   JWT_EXPIRES_IN_REFRESH: Joi.string().required(),
   CLOUD_NAME: Joi.string().required(),
   CLOUD_API_KEY:Joi.string().required(),
-  CLOUD_API_SECRET: Joi.string().required()
+  CLOUD_API_SECRET: Joi.string().required(),
+  REDIS_HOST: Joi.string().required(),
+  REDIS_PORT: Joi.number().required(),
+  BULLMQ_HOST: Joi.string().required(),
+  BULLMQ_PORT: Joi.number().required()
 });

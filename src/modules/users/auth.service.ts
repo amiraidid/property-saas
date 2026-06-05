@@ -7,6 +7,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { Response } from 'express';
 import { NotFoundError } from '../../common/errors/NotFoundError';
+import { User } from './users.entity';
 
 @Injectable()
 export class AuthService {
@@ -16,11 +17,11 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
-  async signup(dto: CreateUserDto, currentId: string) {
+  async signup(dto: CreateUserDto, current: User) {
     return this.usersService.create({
       ...dto,
       password: await bcrypt.hash(dto.password, 10),
-    }, currentId);
+    }, current);
   }
 
   async signIn(dto: SignInUserDto, res: Response) {
@@ -30,7 +31,20 @@ export class AuthService {
   }
 
   async signout(userId: string, res: Response) {
-    
+    await this.usersService.removeRefreshTokes(userId);
+
+    const isProd = this.config.get('NODE_ENV') === 'production';
+
+    res.clearCookie('Authenticated', {
+      httpOnly: true,
+      secure: isProd,
+      sameSite: 'strict',
+    });
+    res.clearCookie('refresh', {
+      httpOnly: true,
+      secure: isProd,
+    });
+    return 'Successfully logout';
   }
 
   async refreshSession(userId: string, res: Response) {
@@ -38,6 +52,7 @@ export class AuthService {
     await this.issueSession(user, res);
     return user;
   }
+
   async validateRefreshToken(userId: string, token?: string) {
     if (!token) throw new UnauthorizedException('Invalid refresh token');
 
