@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import appConfig from './config/app.config';
 import redisConfig from './config/redis.config';
@@ -27,7 +27,6 @@ import { memoryStorage } from 'multer';
 import { PdfModule } from './infrastructure/services/pdf/pdf.module';
 import { EventEmitterModule } from '@nestjs/event-emitter';
 import { TransactionsModule } from './modules/transactions/transactions.module';
-import { EntriesModule } from './modules/entries/entries.module';
 import { InvoiceModule } from './modules/invoice/invoice.module';
 import { AccountsModule } from './modules/accounts/accounts.module';
 import { AppLogger } from './common/logging/logger';
@@ -36,6 +35,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 import { BullModule } from '@nestjs/bullmq';
 import { RedisModule } from './infrastructure/services/redis/redis.module';
 import { AppController } from './app.controller';
+import { RequestIdMiddleware } from './common/middlewares/requestId.middleware';
 
 @Module({
   imports: [
@@ -84,6 +84,7 @@ import { AppController } from './app.controller';
             },
           } : undefined,
         level: process.env.NODE_ENV === 'production' ? 'info' : 'debug',
+        // genReqId: ,
         autoLogging: true,
         customProps: (req) => ({
           context: 'HTTP',
@@ -92,7 +93,7 @@ import { AppController } from './app.controller';
           req(req) {
             return {
               method: req.method,
-              url: req.url
+              url: req.url,
             };
           },
 
@@ -122,7 +123,6 @@ import { AppController } from './app.controller';
     CloudinaryModule,
     PdfModule,
     TransactionsModule,
-    EntriesModule,
     InvoiceModule,
     AccountsModule,
     RedisModule,
@@ -132,4 +132,8 @@ import { AppController } from './app.controller';
     AppLogger
   ],
 })
-export class AppModule { }
+export class AppModule implements NestModule { 
+  configure(consumer: MiddlewareConsumer) {
+    consumer.apply(RequestIdMiddleware).forRoutes('*');
+  }
+}

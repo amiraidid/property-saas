@@ -359,7 +359,7 @@ model Account {
 
 model Transaction {
   id          String   @id @default(cuid())
-  reference   String?
+  reference   String
   description String?
   date        DateTime @default(now())
 

@@ -184,6 +184,9 @@ export class PaymentsRepositoryPrisma implements IPaymentsRepository {
             return { created, invoice, lease, tenant };
         });
 
+        // add notifications
+        
+
         // generate payment receipt file
         const pdfData = {
             company_name: createdPayment.created.company.name,

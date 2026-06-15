@@ -1,6 +1,6 @@
 export enum AccountType {
     ASSET = "ASSET",
-    LIABILITY = "LIABITILITY",
+    LIABILITY = "LIABILITY",
     EQUITY = "EQUITY",
     INCOME = "INCOME",
     EXPENSE = "EXPENSE"

@@ -23,7 +23,6 @@ export class ErrorExceptionFilter implements ExceptionFilter {
 
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
-
     if (exception instanceof AppError) {
       this.logger.warn({
         message: exception.message,
