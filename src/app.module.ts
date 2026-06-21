@@ -36,6 +36,7 @@ import { BullModule } from '@nestjs/bullmq';
 import { RedisModule } from './infrastructure/services/redis/redis.module';
 import { AppController } from './app.controller';
 import { RequestIdMiddleware } from './common/middlewares/requestId.middleware';
+import { ReportsModule } from './modules/reports/reports.module';
 
 @Module({
   imports: [
@@ -126,6 +127,7 @@ import { RequestIdMiddleware } from './common/middlewares/requestId.middleware';
     InvoiceModule,
     AccountsModule,
     RedisModule,
+    ReportsModule,
   ],
   controllers: [AppController],
   providers: [
