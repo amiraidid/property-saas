@@ -16,7 +16,7 @@ async function bootstrap() {
   app.use(cookieParser());
   app.setGlobalPrefix('api/v1');
 
-  app.enableCors()
+  // app.enableCors()
   
   app.useLogger(app.get(Logger))
   // const logger = app.get(AppLogger);
